@@ -1,0 +1,44 @@
+<div class="app-shell" [class.menu-open]="menuAberto()">
+  <aside class="sidebar" aria-label="Navegação principal">
+    <a class="brand" routerLink="/servicos" aria-label="Barber Club - início">
+      <img class="brand-mark" src="/favicon.ico" alt="" aria-hidden="true">
+      <span><strong>BARBER CLUB</strong><small>GESTÃO</small></span>
+    </a>
+
+    <div class="nav-label">MENU PRINCIPAL</div>
+    <nav>
+      <a routerLink="/dashboard" routerLinkActive="active">
+        <span class="nav-icon" aria-hidden="true">⌂</span><span>Visão geral</span>
+      </a>
+      <a routerLink="/servicos" routerLinkActive="active">
+        <span class="nav-icon" aria-hidden="true">✦</span><span>Serviços</span>
+      </a>
+      <a routerLink="/clientes" routerLinkActive="active">
+        <span class="nav-icon" aria-hidden="true">♙</span><span>Clientes</span>
+      </a>
+      <a routerLink="/barbeiros" routerLinkActive="active">
+        <span class="nav-icon" aria-hidden="true">✂</span><span>Barbeiros</span>
+      </a>
+      <a routerLink="/agendamentos" routerLinkActive="active">
+        <span class="nav-icon" aria-hidden="true">□</span><span>Agenda</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <span class="status-dot"></span>
+      <span><strong>Sistema online</strong><small>Barber Club Gestão</small></span>
+    </div>
+  </aside>
+
+  <button class="backdrop" type="button" (click)="menuAberto.set(false)" aria-label="Fechar menu"></button>
+
+  <section class="workspace">
+    <header class="mobile-header">
+      <button class="menu-button" type="button" (click)="alternarMenu()" [attr.aria-expanded]="menuAberto()" aria-label="Abrir menu">
+        <span></span><span></span><span></span>
+      </button>
+      <span class="mobile-title">BARBER CLUB</span>
+    </header>
+    <router-outlet />
+  </section>
+</div>

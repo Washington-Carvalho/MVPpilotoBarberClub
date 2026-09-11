@@ -1,0 +1,84 @@
+import { CurrencyPipe } from '@angular/common';
+import { Component, OnInit, signal } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { finalize } from 'rxjs';
+import { RouterLink, RouterLinkActive } from '@angular/router';
+import { Servico, ServicoPayload } from '../../models/servico.model';
+import { ServicoService } from '../../services/servico.service';
+
+@Component({ selector: 'app-servicos-page', imports: [ReactiveFormsModule, CurrencyPipe, RouterLink, RouterLinkActive], templateUrl: './servicos.page.html', styleUrl: './servicos.page.scss' })
+export class ServicosPage implements OnInit {
+  readonly servicos = signal<Servico[]>([]);
+  readonly carregando = signal(true);
+  readonly salvando = signal(false);
+  readonly formularioAberto = signal(false);
+  readonly editandoId = signal<string | null>(null);
+  readonly mensagem = signal('');
+  readonly erro = signal('');
+  readonly form;
+
+  constructor(private readonly fb: FormBuilder, private readonly api: ServicoService) {
+    this.form = this.fb.nonNullable.group({
+      nome: ['', [Validators.required, Validators.maxLength(100)]],
+      descricao: ['', Validators.maxLength(500)],
+      preco: [0, [Validators.required, Validators.min(0.01)]],
+      duracao: [30, [Validators.required, Validators.min(1), Validators.pattern(/^\d+$/)]],
+      ativo: [true]
+    });
+  }
+
+  ngOnInit(): void { this.carregar(); }
+
+  carregar(): void {
+    this.carregando.set(true); this.erro.set('');
+    this.api.listar().pipe(finalize(() => this.carregando.set(false))).subscribe({
+      next: (dados) => this.servicos.set(dados),
+      error: () => this.erro.set('Não foi possível carregar os serviços. Verifique se a API está disponível.')
+    });
+  }
+
+  novo(): void {
+    this.editandoId.set(null);
+    this.form.reset({ nome: '', descricao: '', preco: 0, duracao: 30, ativo: true });
+    this.formularioAberto.set(true); this.limparMensagens();
+  }
+
+  editar(servico: Servico): void {
+    this.editandoId.set(servico._id);
+    this.form.setValue({ nome: servico.nome, descricao: servico.descricao ?? '', preco: servico.preco, duracao: servico.duracao, ativo: servico.ativo });
+    this.formularioAberto.set(true); this.limparMensagens();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  cancelar(): void { this.formularioAberto.set(false); this.editandoId.set(null); }
+
+  salvar(): void {
+    if (this.form.invalid) { this.form.markAllAsTouched(); return; }
+    const valor = this.form.getRawValue();
+    const dados: ServicoPayload = { nome: valor.nome.trim(), descricao: valor.descricao.trim(), preco: Number(valor.preco), duracao: Number(valor.duracao), ativo: valor.ativo };
+    const id = this.editandoId();
+    const requisicao = id ? this.api.atualizar(id, dados) : this.api.criar(dados);
+    this.salvando.set(true); this.limparMensagens();
+    requisicao.pipe(finalize(() => this.salvando.set(false))).subscribe({
+      next: () => { this.mensagem.set(id ? 'Serviço atualizado com sucesso.' : 'Serviço cadastrado com sucesso.'); this.formularioAberto.set(false); this.editandoId.set(null); this.carregar(); },
+      error: (resposta) => this.erro.set(this.extrairErro(resposta))
+    });
+  }
+
+  excluir(servico: Servico): void {
+    if (!window.confirm(`Excluir o serviço “${servico.nome}”? Esta ação não pode ser desfeita.`)) return;
+    this.limparMensagens();
+    this.api.excluir(servico._id).subscribe({
+      next: () => { this.servicos.update((itens) => itens.filter((item) => item._id !== servico._id)); this.mensagem.set('Serviço excluído com sucesso.'); },
+      error: (resposta) => this.erro.set(this.extrairErro(resposta))
+    });
+  }
+
+  campoInvalido(campo: keyof typeof this.form.controls): boolean {
+    const controle = this.form.controls[campo];
+    return controle.invalid && (controle.touched || controle.dirty);
+  }
+
+  private limparMensagens(): void { this.mensagem.set(''); this.erro.set(''); }
+  private extrairErro(resposta: any): string { return resposta?.error?.erros?.join(' ') || resposta?.error?.mensagem || 'Não foi possível concluir a operação.'; }
+}

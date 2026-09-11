@@ -1,0 +1,14 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
+import { Barbeiro, BarbeiroPayload } from '../models/barbeiro.model';
+@Injectable({ providedIn: 'root' })
+export class BarbeiroService {
+  private readonly url = 'http://localhost:3000/api/barbeiros';
+  constructor(private readonly http: HttpClient) {}
+  listar(): Observable<Barbeiro[]> { return this.http.get<Barbeiro[]>(this.url); }
+  buscarPorId(id: string): Observable<Barbeiro> { return this.http.get<Barbeiro>(`${this.url}/${id}`); }
+  criar(dados: BarbeiroPayload): Observable<Barbeiro> { return this.http.post<Barbeiro>(this.url, dados); }
+  atualizar(id: string, dados: BarbeiroPayload): Observable<Barbeiro> { return this.http.put<Barbeiro>(`${this.url}/${id}`, dados); }
+  excluir(id: string): Observable<{ mensagem: string }> { return this.http.delete<{ mensagem: string }>(`${this.url}/${id}`); }
+}

@@ -1,0 +1,13 @@
+<main class="dashboard">
+  <section class="welcome"><div><span class="eyebrow">VISÃO DO NEGÓCIO</span><h1>Bom trabalho.</h1><p>Acompanhe a operação do Barber Club em um só lugar.</p></div><a class="primary" routerLink="/agendamentos">+ Novo agendamento</a></section>
+  @if(erro()){<div class="alert error">{{erro()}}</div>}
+  <section class="metrics" aria-label="Indicadores principais">
+    <article><span>Atendimentos hoje</span><strong>{{carregando()?'—':hoje().length}}</strong><small>horários ativos</small></article>
+    <article><span>Faturamento concluído</span><strong>{{carregando()?'—':(faturamento()|currency:'BRL':'symbol':'1.0-0':'pt-BR')}}</strong><small>histórico total</small></article>
+    <article><span>Clientes ativos</span><strong>{{carregando()?'—':clientes()}}</strong><small>na base</small></article>
+    <article><span>Equipe disponível</span><strong>{{carregando()?'—':barbeiros()}}</strong><small>{{servicos()}} serviços ativos</small></article>
+  </section>
+  <section class="panel"><div class="panel-head"><div><span class="eyebrow">AGENDA</span><h2>Próximos atendimentos</h2></div><a routerLink="/agendamentos">Ver agenda →</a></div>
+    @if(carregando()){<div class="empty">Carregando agenda…</div>}@else if(!proximos().length){<div class="empty">Nenhum atendimento futuro agendado.</div>}@else{<div class="appointments">@for(x of proximos();track x._id){<article><time><strong>{{x.dataHora|date:'dd'}}</strong><span>{{x.dataHora|date:'MMM':'':'pt-BR'}}</span></time><div><strong>{{x.cliente.nome}}</strong><span>{{x.servico.nome}} com {{x.barbeiro.nome}}</span></div><b>{{x.dataHora|date:'HH:mm'}}</b><span class="pill">{{x.status}}</span></article>}</div>}
+  </section>
+</main>

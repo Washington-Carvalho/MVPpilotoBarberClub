@@ -1,0 +1,40 @@
+<header class="topbar">
+  <a class="brand" routerLink="/servicos" aria-label="Barber Club - início"><span class="brand-mark">BC</span><span><strong>BARBER CLUB</strong><small>GESTÃO</small></span></a>
+  <nav><a routerLink="/servicos" routerLinkActive="active">Serviços</a><a routerLink="/clientes" routerLinkActive="active">Clientes</a><a routerLink="/barbeiros" routerLinkActive="active">Barbeiros</a><a routerLink="/agendamentos" routerLinkActive="active">Agenda</a></nav>
+</header>
+<main>
+  <section class="page-heading">
+    <div><span class="eyebrow">CATÁLOGO</span><h1>Serviços</h1><p>Gerencie os serviços oferecidos, valores e tempo de atendimento.</p></div>
+    <button class="primary" type="button" (click)="novo()">+ Novo Serviço</button>
+  </section>
+  @if (mensagem()) { <div class="alert success" role="status">{{ mensagem() }}</div> }
+  @if (erro()) { <div class="alert error" role="alert">{{ erro() }}</div> }
+
+  @if (formularioAberto()) {
+    <section class="form-card" aria-labelledby="form-title">
+      <div class="section-title"><div><span class="eyebrow">{{ editandoId() ? 'EDIÇÃO' : 'NOVO CADASTRO' }}</span><h2 id="form-title">{{ editandoId() ? 'Editar serviço' : 'Cadastrar serviço' }}</h2></div><button class="close" type="button" (click)="cancelar()" aria-label="Fechar formulário">×</button></div>
+      <form [formGroup]="form" (ngSubmit)="salvar()" novalidate>
+        <div class="field full"><label for="nome">Nome <span>*</span></label><input id="nome" formControlName="nome" maxlength="100" placeholder="Ex.: Corte masculino" />@if (campoInvalido('nome')) { <small>Informe um nome com até 100 caracteres.</small> }</div>
+        <div class="field full"><label for="descricao">Descrição</label><textarea id="descricao" formControlName="descricao" maxlength="500" rows="3" placeholder="Descreva brevemente o serviço"></textarea><b class="counter">{{ form.controls.descricao.value.length }}/500</b></div>
+        <div class="field"><label for="preco">Preço (R$) <span>*</span></label><input id="preco" formControlName="preco" type="number" min="0.01" step="0.01" />@if (campoInvalido('preco')) { <small>Informe um valor maior que zero.</small> }</div>
+        <div class="field"><label for="duracao">Duração (min) <span>*</span></label><input id="duracao" formControlName="duracao" type="number" min="1" step="1" />@if (campoInvalido('duracao')) { <small>Informe um número inteiro maior que zero.</small> }</div>
+        <label class="toggle-row full"><input type="checkbox" formControlName="ativo" /><span class="toggle" aria-hidden="true"></span><span><strong>Serviço ativo</strong><small>Disponível para novos agendamentos</small></span></label>
+        <div class="form-actions full"><button class="secondary" type="button" (click)="cancelar()">Cancelar</button><button class="primary" type="submit" [disabled]="salvando()">{{ salvando() ? 'Salvando…' : (editandoId() ? 'Salvar alterações' : 'Cadastrar serviço') }}</button></div>
+      </form>
+    </section>
+  }
+
+  <section class="list-card" aria-labelledby="list-title">
+    <div class="list-header"><div><span class="eyebrow">VISÃO GERAL</span><h2 id="list-title">Serviços cadastrados</h2></div><span class="count">{{ servicos().length }} {{ servicos().length === 1 ? 'serviço' : 'serviços' }}</span></div>
+    @if (carregando()) { <div class="state">Carregando serviços…</div> }
+    @else if (!servicos().length && !erro()) { <div class="state empty"><strong>Nenhum serviço cadastrado</strong><span>Cadastre o primeiro item do catálogo.</span><button class="text-button" (click)="novo()">Criar serviço</button></div> }
+    @else {
+      <div class="table-wrap"><table><thead><tr><th>Serviço</th><th>Preço</th><th>Duração</th><th>Status</th><th><span class="sr-only">Ações</span></th></tr></thead><tbody>
+        @for (servico of servicos(); track servico._id) {
+          <tr><td data-label="Serviço"><strong>{{ servico.nome }}</strong><small>{{ servico.descricao || 'Sem descrição' }}</small></td><td data-label="Preço">{{ servico.preco | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}</td><td data-label="Duração">{{ servico.duracao }} min</td><td data-label="Status"><span class="status" [class.inactive]="!servico.ativo"><i></i>{{ servico.ativo ? 'Ativo' : 'Inativo' }}</span></td><td class="actions"><button type="button" (click)="editar(servico)">Editar</button><button class="danger" type="button" (click)="excluir(servico)">Excluir</button></td></tr>
+        }
+      </tbody></table></div>
+    }
+  </section>
+</main>
+<footer>BarberclubDesenvolvimento <span>•</span> Serviços</footer>
