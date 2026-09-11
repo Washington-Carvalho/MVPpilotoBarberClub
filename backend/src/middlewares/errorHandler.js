@@ -1,0 +1,19 @@
+export function rotaNaoEncontrada(req, res) {
+  res.status(404).json({ mensagem: 'Rota não encontrada.' });
+}
+
+export function tratarErros(erro, req, res, next) {
+  if (res.headersSent) return next(erro);
+
+  if (erro.name === 'ValidationError') {
+    const erros = Object.values(erro.errors).map((item) => item.message);
+    return res.status(400).json({ mensagem: 'Dados inválidos.', erros });
+  }
+
+  if (erro instanceof SyntaxError && erro.status === 400 && 'body' in erro) {
+    return res.status(400).json({ mensagem: 'O corpo da requisição contém JSON inválido.' });
+  }
+
+  console.error('Erro interno:', erro.message);
+  res.status(500).json({ mensagem: 'Ocorreu um erro interno. Tente novamente.' });
+}
