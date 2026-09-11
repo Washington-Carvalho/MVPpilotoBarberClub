@@ -1,1 +1,122 @@
-<header class="topbar"><a class="brand" routerLink="/servicos"><span class="brand-mark">BC</span><span><strong>BARBER CLUB</strong><small>GESTÃO</small></span></a><nav><a routerLink="/servicos" routerLinkActive="active">Serviços</a><a routerLink="/clientes" routerLinkActive="active">Clientes</a><a routerLink="/barbeiros" routerLinkActive="active">Barbeiros</a><a routerLink="/agendamentos" routerLinkActive="active">Agenda</a></nav></header><main><section class="page-heading"><div><span class="eyebrow">EQUIPE</span><h1>Barbeiros</h1><p>Gerencie profissionais, contatos e especialidades.</p></div><button class="primary" (click)="novo()">+ Novo Barbeiro</button></section>@if(mensagem()){<div class="alert success">{{mensagem()}}</div>}@if(erro()){<div class="alert error">{{erro()}}</div>}@if(aberto()){<section class="form-card"><div class="section-title"><div><span class="eyebrow">{{editandoId()?'EDIÇÃO':'NOVO CADASTRO'}}</span><h2>{{editandoId()?'Editar barbeiro':'Cadastrar barbeiro'}}</h2></div><button class="close" (click)="cancelar()">×</button></div><form [formGroup]="form" (ngSubmit)="salvar()"><div class="field"><label>Nome <span>*</span></label><input formControlName="nome">@if(invalido('nome')){<small>Informe o nome.</small>}</div><div class="field"><label>Telefone</label><input formControlName="telefone"></div><div class="field full"><label>Especialidades</label><textarea formControlName="especialidades" rows="3" placeholder="Ex.: cortes clássicos, barba e pigmentação"></textarea></div><label class="toggle-row full"><input type="checkbox" formControlName="ativo"><span class="toggle"></span><span><strong>Profissional ativo</strong><small>Disponível para agendamentos</small></span></label><div class="form-actions full"><button class="secondary" type="button" (click)="cancelar()">Cancelar</button><button class="primary" [disabled]="salvando()">{{salvando()?'Salvando…':'Salvar barbeiro'}}</button></div></form></section>}<section class="list-card"><div class="list-header"><div><span class="eyebrow">EQUIPE</span><h2>Barbeiros cadastrados</h2></div><span class="count">{{itens().length}} profissionais</span></div>@if(carregando()){<div class="state">Carregando…</div>}@else if(!itens().length){<div class="state empty"><strong>Nenhum barbeiro cadastrado</strong><button class="text-button" (click)="novo()">Cadastrar barbeiro</button></div>}@else{<div class="table-wrap"><table><thead><tr><th>Profissional</th><th>Contato</th><th>Status</th><th></th></tr></thead><tbody>@for(x of itens();track x._id){<tr><td data-label="Profissional"><strong>{{x.nome}}</strong><small>{{x.especialidades||'Especialidades não informadas'}}</small></td><td data-label="Contato">{{x.telefone||'Não informado'}}</td><td data-label="Status"><span class="status" [class.inactive]="!x.ativo"><i></i>{{x.ativo?'Ativo':'Inativo'}}</span></td><td class="actions"><button (click)="editar(x)">Editar</button><button class="danger" (click)="excluir(x)">Excluir</button></td></tr>}</tbody></table></div>}</section></main><footer>BarberclubDesenvolvimento <span>•</span> Barbeiros</footer>
+<header class="topbar">
+  <a class="brand" routerLink="/servicos"
+    ><span class="brand-mark">BC</span
+    ><span><strong>BARBER CLUB</strong><small>GESTÃO</small></span></a
+  >
+  <nav>
+    <a routerLink="/servicos" routerLinkActive="active">Serviços</a
+    ><a routerLink="/clientes" routerLinkActive="active">Clientes</a
+    ><a routerLink="/barbeiros" routerLinkActive="active">Barbeiros</a
+    ><a routerLink="/agendamentos" routerLinkActive="active">Agenda</a>
+  </nav>
+</header>
+<main>
+  <section class="page-heading">
+    <div>
+      <span class="eyebrow">EQUIPE</span>
+      <h1>Barbeiros</h1>
+      <p>Gerencie profissionais, contatos e especialidades.</p>
+    </div>
+    <button class="primary" (click)="novo()">+ Novo Barbeiro</button>
+  </section>
+  @if (mensagem()) {
+    <div class="alert success">{{ mensagem() }}</div>
+  }
+  @if (erro()) {
+    <div class="alert error">{{ erro() }}</div>
+  }
+  @if (aberto()) {
+    <section class="form-card">
+      <div class="section-title">
+        <div>
+          <span class="eyebrow">{{ editandoId() ? 'EDIÇÃO' : 'NOVO CADASTRO' }}</span>
+          <h2>{{ editandoId() ? 'Editar barbeiro' : 'Cadastrar barbeiro' }}</h2>
+        </div>
+        <button class="close" (click)="cancelar()">×</button>
+      </div>
+      <form [formGroup]="form" (ngSubmit)="salvar()">
+        <div class="field">
+          <label>Nome <span>*</span></label
+          ><input formControlName="nome" />
+          @if (invalido('nome')) {
+            <small>Informe o nome.</small>
+          }
+        </div>
+        <div class="field"><label>Telefone</label><input formControlName="telefone" /></div>
+        <div class="field full">
+          <label>Especialidades</label
+          ><textarea
+            formControlName="especialidades"
+            rows="3"
+            placeholder="Ex.: cortes clássicos, barba e pigmentação"
+          ></textarea>
+        </div>
+        <label class="toggle-row full"
+          ><input type="checkbox" formControlName="ativo" /><span class="toggle"></span
+          ><span
+            ><strong>Profissional ativo</strong><small>Disponível para agendamentos</small></span
+          ></label
+        >
+        <div class="form-actions full">
+          <button class="secondary" type="button" (click)="cancelar()">Cancelar</button
+          ><button class="primary" [disabled]="salvando()">
+            {{ salvando() ? 'Salvando…' : 'Salvar barbeiro' }}
+          </button>
+        </div>
+      </form>
+    </section>
+  }
+  <section class="list-card">
+    <div class="list-tools"><label class="search"><span class="sr-only">Buscar barbeiros</span><input placeholder="Buscar profissional ou especialidade…" [value]="busca()" (input)="filtrarBusca($any($event.target).value)" /></label><select aria-label="Filtrar por status" [value]="filtroStatus()" (change)="filtrarStatus($any($event.target).value)"><option value="todos">Todos os status</option><option value="ativos">Ativos</option><option value="inativos">Inativos</option></select></div>
+    <div class="list-header">
+      <div>
+        <span class="eyebrow">EQUIPE</span>
+        <h2>Barbeiros cadastrados</h2>
+      </div>
+      <span class="count">{{ itens().length }} profissionais</span>
+    </div>
+    @if (carregando()) {
+      <div class="state">Carregando…</div>
+    } @else if (!itens().length) {
+      <div class="state empty">
+        <strong>Nenhum barbeiro cadastrado</strong
+        ><button class="text-button" (click)="novo()">Cadastrar barbeiro</button>
+      </div>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Profissional</th>
+              <th>Contato</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (x of paginados(); track x._id) {
+              <tr>
+                <td data-label="Profissional">
+                  <strong>{{ x.nome }}</strong
+                  ><small>{{ x.especialidades || 'Especialidades não informadas' }}</small>
+                </td>
+                <td data-label="Contato">{{ x.telefone || 'Não informado' }}</td>
+                <td data-label="Status">
+                  <span class="status" [class.inactive]="!x.ativo"
+                    ><i></i>{{ x.ativo ? 'Ativo' : 'Inativo' }}</span
+                  >
+                </td>
+                <td class="actions">
+                  <button (click)="editar(x)">Editar</button
+                  ><button class="danger" (click)="excluir(x)">Excluir</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="pagination"><span>{{filtrados().length}} resultado(s)</span><div><button (click)="mudarPagina(-1)" [disabled]="pagina()===1">← Anterior</button><b>{{pagina()}} / {{totalPaginas()}}</b><button (click)="mudarPagina(1)" [disabled]="pagina()===totalPaginas()">Próxima →</button></div></div>
+    }
+  </section>
+</main>
+<footer>BarberclubDesenvolvimento <span>•</span> Barbeiros</footer>
