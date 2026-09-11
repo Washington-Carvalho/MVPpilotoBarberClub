@@ -18,14 +18,11 @@
 .mark {
   width: 72px;
   height: 72px;
-  display: grid;
-  place-items: center;
+  display: block;
+  box-sizing: border-box;
   border: 1px solid #c99b4f;
-  border-radius: 50%;
-  color: #c99b4f;
-  font:
-    700 1.4rem Georgia,
-    serif;
+  border-radius: 14px;
+  object-fit: cover;
 }
 .identity > span {
   margin-top: 24px;

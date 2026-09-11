@@ -32,15 +32,10 @@
   width: 42px;
   height: 42px;
   flex: 0 0 42px;
-  display: grid;
-  place-items: center;
+  display: block;
   border: 1px solid #c99b4f;
-  border-radius: 50%;
-  color: #c99b4f;
-  font-family: Georgia, serif;
-  font-size: 1rem;
-  font-weight: 700;
-  letter-spacing: 0;
+  border-radius: 10px;
+  object-fit: cover;
 }
 .brand strong,
 .brand small {
