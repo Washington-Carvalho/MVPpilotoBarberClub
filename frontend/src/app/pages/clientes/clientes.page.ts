@@ -1,3 +1,4 @@
+import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, OnInit, computed, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink, RouterLinkActive } from '@angular/router';
@@ -5,10 +6,12 @@ import { finalize } from 'rxjs';
 import { Cliente, ClientePayload } from '../../models/cliente.model';
 import { ClienteService } from '../../services/cliente.service';
 import { ConfirmacaoService } from '../../services/confirmacao.service';
+import { AgendamentoService } from '../../services/agendamento.service';
+import { Agendamento } from '../../models/agendamento.model';
 
 @Component({
   selector: 'app-clientes-page',
-  imports: [ReactiveFormsModule, RouterLink, RouterLinkActive],
+  imports: [ReactiveFormsModule, RouterLink, RouterLinkActive, DatePipe, CurrencyPipe],
   templateUrl: './clientes.page.html',
   styleUrl: '../servicos/servicos.page.scss',
 })
@@ -20,6 +23,7 @@ export class ClientesPage implements OnInit {
   readonly editandoId = signal<string | null>(null);
   readonly mensagem = signal('');
   readonly erro = signal('');
+  readonly historicoCliente=signal<Cliente|null>(null);readonly agendamentos=signal<Agendamento[]>([]);readonly historico=computed(()=>this.agendamentos().filter(x=>x.cliente._id===this.historicoCliente()?._id).sort((a,b)=>new Date(b.dataHora).getTime()-new Date(a.dataHora).getTime()));readonly totalCliente=computed(()=>this.historico().filter(x=>x.status==='concluido').reduce((s,x)=>s+x.servico.preco,0));
   readonly busca = signal('');
   readonly filtroStatus = signal('todos');
   readonly pagina = signal(1);
@@ -43,6 +47,7 @@ export class ClientesPage implements OnInit {
     private readonly fb: FormBuilder,
     private readonly api: ClienteService,
     private readonly confirmacao: ConfirmacaoService,
+    private readonly agendaApi: AgendamentoService,
   ) {
     this.form = this.fb.nonNullable.group({
       nome: ['', [Validators.required, Validators.maxLength(100)]],
@@ -54,6 +59,7 @@ export class ClientesPage implements OnInit {
   }
   ngOnInit(): void {
     this.carregar();
+    this.agendaApi.listar().subscribe(x=>this.agendamentos.set(x));
   }
   carregar(): void {
     this.carregando.set(true);
