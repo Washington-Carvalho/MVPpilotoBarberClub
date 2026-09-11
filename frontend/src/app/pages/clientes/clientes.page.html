@@ -96,6 +96,7 @@
             <tr>
               <th>Cliente</th>
               <th>Contato</th>
+              <th>E-mail</th>
               <th>Status</th>
               <th></th>
             </tr>
@@ -108,7 +109,10 @@
                   ><small>{{ x.observacoes || 'Sem observações' }}</small>
                 </td>
                 <td data-label="Contato">
-                  {{ x.telefone }}<small>{{ x.email || 'Sem e-mail' }}</small>
+                  {{ x.telefone }}
+                </td>
+                <td data-label="E-mail">
+                  {{ x.email || 'Sem e-mail' }}
                 </td>
                 <td data-label="Status">
                   <span class="status" [class.inactive]="!x.ativo"
