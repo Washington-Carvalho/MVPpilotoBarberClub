@@ -45,3 +45,11 @@
     <router-outlet />
   </section>
 </div>
+@if(confirmacao.aberto()){
+  <div class="dialog-backdrop" (click)="confirmacao.responder(false)">
+    <section class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dialog-title" (click)="$event.stopPropagation()">
+      <span class="dialog-icon" aria-hidden="true">!</span><h2 id="dialog-title">{{confirmacao.titulo()}}</h2><p>{{confirmacao.mensagem()}}</p>
+      <div><button class="cancel" type="button" (click)="confirmacao.responder(false)">Cancelar</button><button class="delete" type="button" (click)="confirmacao.responder(true)">Sim, excluir</button></div>
+    </section>
+  </div>
+}

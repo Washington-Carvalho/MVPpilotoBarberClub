@@ -1,6 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
+import { ConfirmacaoService } from './services/confirmacao.service';
 
 @Component({
   selector: 'app-root',
@@ -11,7 +12,7 @@ import { filter } from 'rxjs';
 export class App {
   readonly menuAberto = signal(false);
 
-  constructor(router: Router) {
+  constructor(router: Router, readonly confirmacao: ConfirmacaoService) {
     router.events.pipe(filter((event) => event instanceof NavigationEnd)).subscribe(() => {
       this.menuAberto.set(false);
     });

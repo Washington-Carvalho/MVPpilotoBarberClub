@@ -44,7 +44,7 @@
         </div>
         <div class="field">
           <label>Telefone <span>*</span></label
-          ><input formControlName="telefone" placeholder="(00) 00000-0000" />
+          ><input formControlName="telefone" inputmode="tel" placeholder="(00) 00000-0000" (input)="mascararTelefone($any($event.target).value)" />
           @if (invalido('telefone')) {
             <small>Informe o telefone.</small>
           }

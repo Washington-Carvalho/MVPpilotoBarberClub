@@ -4,6 +4,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 import { finalize } from 'rxjs';
 import { Cliente, ClientePayload } from '../../models/cliente.model';
 import { ClienteService } from '../../services/cliente.service';
+import { ConfirmacaoService } from '../../services/confirmacao.service';
 
 @Component({
   selector: 'app-clientes-page',
@@ -41,6 +42,7 @@ export class ClientesPage implements OnInit {
   constructor(
     private readonly fb: FormBuilder,
     private readonly api: ClienteService,
+    private readonly confirmacao: ConfirmacaoService,
   ) {
     this.form = this.fb.nonNullable.group({
       nome: ['', [Validators.required, Validators.maxLength(100)]],
@@ -112,8 +114,8 @@ export class ClientesPage implements OnInit {
         error: (e) => this.erro.set(this.extrair(e)),
       });
   }
-  excluir(x: Cliente): void {
-    if (!confirm(`Excluir o cliente “${x.nome}”?`)) return;
+  async excluir(x: Cliente): Promise<void> {
+    if (!await this.confirmacao.pedir(`O cliente “${x.nome}” será removido permanentemente.`)) return;
     this.api.excluir(x._id).subscribe({
       next: () => {
         this.itens.update((a) => a.filter((i) => i._id !== x._id));
@@ -137,6 +139,7 @@ export class ClientesPage implements OnInit {
   mudarPagina(d: number): void {
     this.pagina.set(Math.min(this.totalPaginas(), Math.max(1, this.pagina() + d)));
   }
+  mascararTelefone(valor:string):void{const n=valor.replace(/\D/g,'').slice(0,11);const f=n.length>10?n.replace(/^(\d{2})(\d{5})(\d{0,4}).*/, '($1) $2-$3'):n.replace(/^(\d{2})(\d{4})(\d{0,4}).*/, '($1) $2-$3');this.form.controls.telefone.setValue(f);}
   private limpar(): void {
     this.mensagem.set('');
     this.erro.set('');

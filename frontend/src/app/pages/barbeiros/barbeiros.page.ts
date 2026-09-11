@@ -4,6 +4,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 import { finalize } from 'rxjs';
 import { Barbeiro, BarbeiroPayload } from '../../models/barbeiro.model';
 import { BarbeiroService } from '../../services/barbeiro.service';
+import { ConfirmacaoService } from '../../services/confirmacao.service';
 @Component({
   selector: 'app-barbeiros-page',
   imports: [ReactiveFormsModule, RouterLink, RouterLinkActive],
@@ -41,6 +42,7 @@ export class BarbeirosPage implements OnInit {
   constructor(
     private readonly fb: FormBuilder,
     private readonly api: BarbeiroService,
+    private readonly confirmacao: ConfirmacaoService,
   ) {
     this.form = this.fb.nonNullable.group({
       nome: ['', [Validators.required, Validators.maxLength(100)]],
@@ -109,8 +111,8 @@ export class BarbeirosPage implements OnInit {
         error: (e) => this.erro.set(this.extrair(e)),
       });
   }
-  excluir(x: Barbeiro): void {
-    if (!confirm(`Excluir o barbeiro “${x.nome}”?`)) return;
+  async excluir(x: Barbeiro): Promise<void> {
+    if (!await this.confirmacao.pedir(`O barbeiro “${x.nome}” será removido permanentemente.`)) return;
     this.api.excluir(x._id).subscribe({
       next: () => {
         this.itens.update((a) => a.filter((i) => i._id !== x._id));
@@ -126,6 +128,7 @@ export class BarbeirosPage implements OnInit {
   filtrarBusca(v: string): void { this.busca.set(v); this.pagina.set(1); }
   filtrarStatus(v: string): void { this.filtroStatus.set(v); this.pagina.set(1); }
   mudarPagina(d: number): void { this.pagina.set(Math.min(this.totalPaginas(), Math.max(1, this.pagina() + d))); }
+  mascararTelefone(valor:string):void{const n=valor.replace(/\D/g,'').slice(0,11);const f=n.length>10?n.replace(/^(\d{2})(\d{5})(\d{0,4}).*/, '($1) $2-$3'):n.replace(/^(\d{2})(\d{4})(\d{0,4}).*/, '($1) $2-$3');this.form.controls.telefone.setValue(f);}
   private limpar(): void {
     this.mensagem.set('');
     this.erro.set('');

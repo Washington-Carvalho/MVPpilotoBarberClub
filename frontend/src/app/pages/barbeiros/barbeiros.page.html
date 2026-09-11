@@ -42,7 +42,7 @@
             <small>Informe o nome.</small>
           }
         </div>
-        <div class="field"><label>Telefone</label><input formControlName="telefone" /></div>
+        <div class="field"><label>Telefone</label><input formControlName="telefone" inputmode="tel" placeholder="(00) 00000-0000" (input)="mascararTelefone($any($event.target).value)" /></div>
         <div class="field full">
           <label>Especialidades</label
           ><textarea

@@ -11,6 +11,7 @@ import { AgendamentoService } from '../../services/agendamento.service';
 import { BarbeiroService } from '../../services/barbeiro.service';
 import { ClienteService } from '../../services/cliente.service';
 import { ServicoService } from '../../services/servico.service';
+import { ConfirmacaoService } from '../../services/confirmacao.service';
 
 @Component({
   selector: 'app-agendamentos-page',
@@ -45,6 +46,7 @@ export class AgendamentosPage implements OnInit {
     private readonly clienteApi: ClienteService,
     private readonly barbeiroApi: BarbeiroService,
     private readonly servicoApi: ServicoService,
+    private readonly confirmacao: ConfirmacaoService,
   ) {
     this.form = this.fb.nonNullable.group({
       cliente: ['', Validators.required],
@@ -136,8 +138,8 @@ export class AgendamentosPage implements OnInit {
         error: (e) => this.erro.set(this.extrair(e)),
       });
   }
-  excluir(x: Agendamento): void {
-    if (!confirm(`Excluir o agendamento de “${x.cliente.nome}”?`)) return;
+  async excluir(x: Agendamento): Promise<void> {
+    if (!await this.confirmacao.pedir(`O agendamento de “${x.cliente.nome}” será removido permanentemente.`)) return;
     this.api.excluir(x._id).subscribe({
       next: () => {
         this.itens.update((a) => a.filter((i) => i._id !== x._id));

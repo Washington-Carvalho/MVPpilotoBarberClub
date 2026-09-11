@@ -5,6 +5,7 @@ import { finalize } from 'rxjs';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { Servico, ServicoPayload } from '../../models/servico.model';
 import { ServicoService } from '../../services/servico.service';
+import { ConfirmacaoService } from '../../services/confirmacao.service';
 
 @Component({
   selector: 'app-servicos-page',
@@ -43,6 +44,7 @@ export class ServicosPage implements OnInit {
   constructor(
     private readonly fb: FormBuilder,
     private readonly api: ServicoService,
+    private readonly confirmacao: ConfirmacaoService,
   ) {
     this.form = this.fb.nonNullable.group({
       nome: ['', [Validators.required, Validators.maxLength(100)]],
@@ -128,9 +130,8 @@ export class ServicosPage implements OnInit {
     });
   }
 
-  excluir(servico: Servico): void {
-    if (!window.confirm(`Excluir o serviço “${servico.nome}”? Esta ação não pode ser desfeita.`))
-      return;
+  async excluir(servico: Servico): Promise<void> {
+    if (!await this.confirmacao.pedir(`O serviço “${servico.nome}” será removido permanentemente.`)) return;
     this.limparMensagens();
     this.api.excluir(servico._id).subscribe({
       next: () => {

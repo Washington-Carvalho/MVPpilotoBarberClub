@@ -212,3 +212,5 @@ nav a.active:before {
     width: min(92vw, 600px);
   }
 }
+
+.dialog-backdrop{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:20px;background:rgba(15,16,17,.64)}.dialog{width:min(420px,100%);box-sizing:border-box;padding:30px;background:#fff;border-top:4px solid #a94b42;box-shadow:0 24px 70px rgba(0,0,0,.3);text-align:center}.dialog-icon{width:42px;height:42px;margin:auto;display:grid;place-items:center;border-radius:50%;background:#fae9e7;color:#a1433a;font-weight:800}.dialog h2{margin:14px 0 8px;font:500 1.5rem Georgia,serif}.dialog p{margin:0;color:#686a6b;line-height:1.5}.dialog div{display:flex;justify-content:center;gap:10px;margin-top:24px}.dialog button{min-height:42px;padding:0 16px;border-radius:3px;font:inherit;font-weight:700;cursor:pointer}.dialog .cancel{border:1px solid #c9c4ba;background:#fff;color:#444}.dialog .delete{border:1px solid #a1433a;background:#a1433a;color:#fff}
