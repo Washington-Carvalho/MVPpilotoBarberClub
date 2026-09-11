@@ -1,0 +1,142 @@
+:host {
+  display: block;
+}
+.login {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  background: #151719;
+}
+.identity {
+  padding: 8vw;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  color: #fff;
+  background: radial-gradient(circle at 20% 20%, #3a3022, transparent 38%), #151719;
+}
+.mark {
+  width: 72px;
+  height: 72px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #c99b4f;
+  border-radius: 50%;
+  color: #c99b4f;
+  font:
+    700 1.4rem Georgia,
+    serif;
+}
+.identity > span {
+  margin-top: 24px;
+  color: #c99b4f;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+}
+.identity h1 {
+  max-width: 600px;
+  margin: 18px 0 12px;
+  font:
+    500 clamp(3rem, 7vw, 6rem)/0.94 Georgia,
+    serif;
+  letter-spacing: -0.05em;
+}
+.identity p {
+  color: #aeb0b1;
+  font-size: 1rem;
+}
+.access {
+  display: grid;
+  place-items: center;
+  padding: 32px;
+  background: #f2f0eb;
+}
+.access form {
+  width: min(380px, 100%);
+}
+.eyebrow {
+  color: #9a6c25;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+}
+.access h2 {
+  margin: 8px 0;
+  font:
+    500 2rem Georgia,
+    serif;
+}
+.access p {
+  margin: 0 0 28px;
+  color: #6d6e6f;
+}
+.access label {
+  display: block;
+  margin-top: 16px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.access input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 7px;
+  padding: 13px;
+  border: 1px solid #c9c4ba;
+  background: #fff;
+  font: inherit;
+}
+.access input:focus {
+  outline: 2px solid rgba(180, 122, 37, 0.25);
+  border-color: #b47a25;
+}
+.access button {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 22px;
+  border: 0;
+  background: #b47a25;
+  color: #fff;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+.access button:disabled {
+  opacity: 0.6;
+}
+.access small {
+  display: block;
+  margin-top: 16px;
+  color: #858585;
+  text-align: center;
+}
+.error {
+  padding: 11px;
+  margin-bottom: 16px;
+  background: #fae9e7;
+  color: #8a3028;
+  font-size: 0.82rem;
+}
+@media (max-width: 760px) {
+  .login {
+    grid-template-columns: 1fr;
+  }
+  .identity {
+    min-height: 230px;
+    padding: 40px;
+  }
+  .identity h1 {
+    font-size: 3rem;
+  }
+  .identity p {
+    display: none;
+  }
+  .mark {
+    width: 52px;
+    height: 52px;
+  }
+  .access {
+    padding: 40px 24px;
+  }
+}

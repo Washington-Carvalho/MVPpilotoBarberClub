@@ -1,55 +1,90 @@
-<div class="app-shell" [class.menu-open]="menuAberto()">
-  <aside class="sidebar" aria-label="Navegação principal">
-    <a class="brand" routerLink="/servicos" aria-label="Barber Club - início">
-      <img class="brand-mark" src="/favicon.ico" alt="" aria-hidden="true">
-      <span><strong>BARBER CLUB</strong><small>GESTÃO</small></span>
-    </a>
+@if (auth.autenticado()) {
+  <div class="app-shell" [class.menu-open]="menuAberto()">
+    <aside class="sidebar" aria-label="Navegação principal">
+      <a class="brand" routerLink="/servicos" aria-label="Barber Club - início">
+        <img class="brand-mark" src="/favicon.ico" alt="" aria-hidden="true" />
+        <span><strong>BARBER CLUB</strong><small>GESTÃO</small></span>
+      </a>
 
-    <div class="nav-label">MENU PRINCIPAL</div>
-    <nav>
-      <a routerLink="/dashboard" routerLinkActive="active">
-        <span class="nav-icon" aria-hidden="true">⌂</span><span>Visão geral</span>
-      </a>
-      <a routerLink="/servicos" routerLinkActive="active">
-        <span class="nav-icon" aria-hidden="true">✦</span><span>Serviços</span>
-      </a>
-      <a routerLink="/clientes" routerLinkActive="active">
-        <span class="nav-icon" aria-hidden="true">♙</span><span>Clientes</span>
-      </a>
-      <a routerLink="/barbeiros" routerLinkActive="active">
-        <span class="nav-icon" aria-hidden="true">✂</span><span>Barbeiros</span>
-      </a>
-      <a routerLink="/agendamentos" routerLinkActive="active">
-        <span class="nav-icon" aria-hidden="true">□</span><span>Agenda</span>
-      </a>
-      <a routerLink="/relatorios" routerLinkActive="active">
-        <span class="nav-icon" aria-hidden="true">↗</span><span>Relatórios</span>
-      </a>
-    </nav>
+      <div class="nav-label">MENU PRINCIPAL</div>
+      <nav>
+        <a routerLink="/dashboard" routerLinkActive="active">
+          <span class="nav-icon" aria-hidden="true">⌂</span><span>Visão geral</span>
+        </a>
+        @if (auth.temPerfil('admin', 'recepcao')) {
+          <a routerLink="/servicos" routerLinkActive="active">
+            <span class="nav-icon" aria-hidden="true">✦</span><span>Serviços</span>
+          </a>
+          <a routerLink="/clientes" routerLinkActive="active">
+            <span class="nav-icon" aria-hidden="true">♙</span><span>Clientes</span>
+          </a>
+          <a routerLink="/barbeiros" routerLinkActive="active">
+            <span class="nav-icon" aria-hidden="true">✂</span><span>Barbeiros</span>
+          </a>
+        }
+        <a routerLink="/agendamentos" routerLinkActive="active">
+          <span class="nav-icon" aria-hidden="true">□</span><span>Agenda</span>
+        </a>
+        @if (auth.temPerfil('admin')) {
+          <a routerLink="/relatorios" routerLinkActive="active">
+            <span class="nav-icon" aria-hidden="true">↗</span><span>Relatórios</span>
+          </a>
+        }
+      </nav>
 
-    <div class="sidebar-footer">
-      <span class="status-dot"></span>
-      <span><strong>Sistema online</strong><small>Barber Club Gestão</small></span>
-    </div>
-  </aside>
+      <div class="sidebar-footer">
+        <span class="status-dot"></span>
+        <span
+          ><strong>{{ auth.usuario()?.nome }}</strong
+          ><small>{{ auth.usuario()?.perfil }}</small></span
+        ><button type="button" (click)="auth.sair()" aria-label="Sair do sistema">Sair</button>
+      </div>
+    </aside>
 
-  <button class="backdrop" type="button" (click)="menuAberto.set(false)" aria-label="Fechar menu"></button>
+    <button
+      class="backdrop"
+      type="button"
+      (click)="menuAberto.set(false)"
+      aria-label="Fechar menu"
+    ></button>
 
-  <section class="workspace">
-    <header class="mobile-header">
-      <button class="menu-button" type="button" (click)="alternarMenu()" [attr.aria-expanded]="menuAberto()" aria-label="Abrir menu">
-        <span></span><span></span><span></span>
-      </button>
-      <span class="mobile-title">BARBER CLUB</span>
-    </header>
-    <router-outlet />
-  </section>
-</div>
-@if(confirmacao.aberto()){
+    <section class="workspace">
+      <header class="mobile-header">
+        <button
+          class="menu-button"
+          type="button"
+          (click)="alternarMenu()"
+          [attr.aria-expanded]="menuAberto()"
+          aria-label="Abrir menu"
+        >
+          <span></span><span></span><span></span>
+        </button>
+        <span class="mobile-title">BARBER CLUB</span>
+      </header>
+      <router-outlet />
+    </section>
+  </div>
+} @else {
+  <router-outlet />
+}
+@if (confirmacao.aberto()) {
   <div class="dialog-backdrop" (click)="confirmacao.responder(false)">
-    <section class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dialog-title" (click)="$event.stopPropagation()">
-      <span class="dialog-icon" aria-hidden="true">!</span><h2 id="dialog-title">{{confirmacao.titulo()}}</h2><p>{{confirmacao.mensagem()}}</p>
-      <div><button class="cancel" type="button" (click)="confirmacao.responder(false)">Cancelar</button><button class="delete" type="button" (click)="confirmacao.responder(true)">Sim, excluir</button></div>
+    <section
+      class="dialog"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="dialog-title"
+      (click)="$event.stopPropagation()"
+    >
+      <span class="dialog-icon" aria-hidden="true">!</span>
+      <h2 id="dialog-title">{{ confirmacao.titulo() }}</h2>
+      <p>{{ confirmacao.mensagem() }}</p>
+      <div>
+        <button class="cancel" type="button" (click)="confirmacao.responder(false)">Cancelar</button
+        ><button class="delete" type="button" (click)="confirmacao.responder(true)">
+          Sim, excluir
+        </button>
+      </div>
     </section>
   </div>
 }

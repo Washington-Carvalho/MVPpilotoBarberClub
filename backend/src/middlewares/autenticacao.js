@@ -1,0 +1,11 @@
+import crypto from 'node:crypto';
+const segredo=process.env.AUTH_SECRET||'barberclub-dev-secret-change-me';
+const usuarios=[
+ {email:process.env.ADMIN_EMAIL||'admin@barberclub.com',senha:process.env.ADMIN_PASSWORD||'admin123',nome:'Administrador',perfil:'admin'},
+ {email:process.env.RECEPCAO_EMAIL||'recepcao@barberclub.com',senha:process.env.RECEPCAO_PASSWORD||'recepcao123',nome:'Recepção',perfil:'recepcao'},
+ {email:process.env.BARBEIRO_EMAIL||'barbeiro@barberclub.com',senha:process.env.BARBEIRO_PASSWORD||'barbeiro123',nome:'Barbeiro',perfil:'barbeiro'}
+];
+function assinar(valor){return crypto.createHmac('sha256',segredo).update(valor).digest('base64url');}
+export function login(req,res){const email=String(req.body?.email||'').toLowerCase().trim(),senha=String(req.body?.senha||'');const u=usuarios.find(x=>x.email===email&&x.senha===senha);if(!u)return res.status(401).json({mensagem:'E-mail ou senha incorretos.'});const payload=Buffer.from(JSON.stringify({nome:u.nome,email:u.email,perfil:u.perfil,exp:Date.now()+28800000})).toString('base64url');res.json({token:`${payload}.${assinar(payload)}`,usuario:{nome:u.nome,email:u.email,perfil:u.perfil}});}
+export function autenticar(req,res,next){const token=req.headers.authorization?.replace(/^Bearer\s+/,'');if(!token)return res.status(401).json({mensagem:'Faça login para continuar.'});try{const [payload,assinatura]=token.split('.');if(!assinatura||assinatura!==assinar(payload))throw new Error();const usuario=JSON.parse(Buffer.from(payload,'base64url').toString());if(usuario.exp<Date.now())throw new Error();req.usuario=usuario;next();}catch{return res.status(401).json({mensagem:'Sua sessão expirou. Faça login novamente.'});}}
+export function permitir(...perfis){return(req,res,next)=>perfis.includes(req.usuario?.perfil)?next():res.status(403).json({mensagem:'Seu perfil não possui permissão para esta ação.'});}
