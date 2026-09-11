@@ -110,7 +110,9 @@
             <tr>
               <th>Data</th>
               <th>Cliente</th>
+              <th>Contato</th>
               <th>Atendimento</th>
+              <th>Profissional</th>
               <th>Status</th>
               <th></th>
             </tr>
@@ -123,11 +125,16 @@
                   ><small>{{ x.dataHora | date: 'HH:mm' }} · {{ x.servico.duracao }} min</small>
                 </td>
                 <td data-label="Cliente">
-                  <strong>{{ x.cliente.nome }}</strong
-                  ><small>{{ x.cliente.telefone }}</small>
+                  <strong>{{ x.cliente.nome }}</strong>
+                </td>
+                <td data-label="Contato">
+                  {{ x.cliente.telefone }}
                 </td>
                 <td data-label="Atendimento">
-                  {{ x.servico.nome }}<small>com {{ x.barbeiro.nome }}</small>
+                  {{ x.servico.nome }}
+                </td>
+                <td data-label="Profissional">
+                  {{ x.barbeiro.nome }}
                 </td>
                 <td data-label="Status">
                   <span class="status" [class.inactive]="x.status === 'cancelado'"
