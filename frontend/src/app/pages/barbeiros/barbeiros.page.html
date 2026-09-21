@@ -43,6 +43,7 @@
           }
         </div>
         <div class="field"><label>Telefone</label><input formControlName="telefone" inputmode="tel" placeholder="(00) 00000-0000" (input)="mascararTelefone($any($event.target).value)" /></div>
+        <div class="field full"><label>Barbearia <span>*</span></label><select formControlName="barbearia"><option value="">Selecione uma unidade</option>@for (unidade of barbearias(); track unidade._id) {<option [value]="unidade._id">{{ unidade.nome }}</option>}</select>@if (invalido('barbearia')) {<small>Selecione a barbearia do profissional.</small>}</div>
         <div class="field full">
           <label>Especialidades</label
           ><textarea
@@ -89,6 +90,7 @@
             <tr>
               <th>Profissional</th>
               <th>Contato</th>
+              <th>Barbearia</th>
               <th>Status</th>
               <th></th>
             </tr>
@@ -101,6 +103,7 @@
                   ><small>{{ x.especialidades || 'Especialidades não informadas' }}</small>
                 </td>
                 <td data-label="Contato">{{ x.telefone || 'Não informado' }}</td>
+                <td data-label="Barbearia">{{ x.barbearia.nome }}</td>
                 <td data-label="Status">
                   <span class="status" [class.inactive]="!x.ativo"
                     ><i></i>{{ x.ativo ? 'Ativo' : 'Inativo' }}</span

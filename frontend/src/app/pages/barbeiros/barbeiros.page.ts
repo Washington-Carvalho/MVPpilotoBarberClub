@@ -2,7 +2,7 @@ import { Component, OnInit, computed, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { finalize } from 'rxjs';
-import { Barbeiro, BarbeiroPayload } from '../../models/barbeiro.model';
+import { Barbeiro, BarbeiroPayload, BarbeariaResumo } from '../../models/barbeiro.model';
 import { BarbeiroService } from '../../services/barbeiro.service';
 import { ConfirmacaoService } from '../../services/confirmacao.service';
 @Component({
@@ -13,6 +13,7 @@ import { ConfirmacaoService } from '../../services/confirmacao.service';
 })
 export class BarbeirosPage implements OnInit {
   readonly itens = signal<Barbeiro[]>([]);
+  readonly barbearias = signal<BarbeariaResumo[]>([]);
   readonly carregando = signal(true);
   readonly salvando = signal(false);
   readonly aberto = signal(false);
@@ -29,7 +30,7 @@ export class BarbeirosPage implements OnInit {
     return this.itens().filter(
       (x) =>
         (!q ||
-          `${x.nome} ${x.telefone} ${x.especialidades}`.toLocaleLowerCase('pt-BR').includes(q)) &&
+          `${x.nome} ${x.telefone} ${x.especialidades} ${x.barbearia?.nome}`.toLocaleLowerCase('pt-BR').includes(q)) &&
         (this.filtroStatus() === 'todos' || x.ativo === (this.filtroStatus() === 'ativos')),
     );
   });
@@ -48,11 +49,13 @@ export class BarbeirosPage implements OnInit {
       nome: ['', [Validators.required, Validators.maxLength(100)]],
       telefone: ['', Validators.maxLength(20)],
       especialidades: ['', Validators.maxLength(300)],
+      barbearia: ['', Validators.required],
       ativo: [true],
     });
   }
   ngOnInit(): void {
     this.carregar();
+    this.api.listarBarbearias().subscribe({next:x=>this.barbearias.set(x),error:()=>this.erro.set('Não foi possível carregar as barbearias.')});
   }
   carregar(): void {
     this.carregando.set(true);
@@ -66,7 +69,7 @@ export class BarbeirosPage implements OnInit {
   }
   novo(): void {
     this.editandoId.set(null);
-    this.form.reset({ nome: '', telefone: '', especialidades: '', ativo: true });
+    this.form.reset({ nome: '', telefone: '', especialidades: '', barbearia: '', ativo: true });
     this.aberto.set(true);
     this.limpar();
   }
@@ -76,6 +79,7 @@ export class BarbeirosPage implements OnInit {
       nome: x.nome,
       telefone: x.telefone,
       especialidades: x.especialidades,
+      barbearia: x.barbearia._id,
       ativo: x.ativo,
     });
     this.aberto.set(true);
@@ -96,6 +100,7 @@ export class BarbeirosPage implements OnInit {
       nome: v.nome.trim(),
       telefone: v.telefone.trim(),
       especialidades: v.especialidades.trim(),
+      barbearia: v.barbearia,
       ativo: v.ativo,
     };
     const id = this.editandoId();
