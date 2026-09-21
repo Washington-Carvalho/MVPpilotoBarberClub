@@ -3,6 +3,7 @@ import { Agendamento } from '../models/Agendamento.js';
 import { Cliente } from '../models/Cliente.js';
 import { Barbeiro } from '../models/Barbeiro.js';
 import { Servico } from '../models/Servico.js';
+import { liberarIntervalo, reservarIntervalo, validarDisponibilidade } from '../services/disponibilidadeAgenda.js';
 
 const campos = ['cliente', 'barbeiro', 'servico', 'dataHora', 'status', 'observacoes'];
 const statusValidos = ['agendado', 'confirmado', 'concluido', 'cancelado'];
@@ -27,29 +28,8 @@ async function validar(body, parcial = false) {
   return erros;
 }
 function dados(body) { return Object.fromEntries(campos.filter((c) => c in body).map((c) => [c, typeof body[c] === 'string' ? body[c].trim() : body[c]])); }
-async function validarConflito(body, idIgnorado = null) {
-  const atual = idIgnorado ? await Agendamento.findById(idIgnorado) : null;
-  const barbeiro = body.barbeiro ?? atual?.barbeiro;
-  const servicoId = body.servico ?? atual?.servico;
-  const dataHora = body.dataHora ?? atual?.dataHora;
-  const status = body.status ?? atual?.status ?? 'agendado';
-  if (!barbeiro || !servicoId || !dataHora || status === 'cancelado') return null;
-  const servico = await Servico.findById(servicoId).select('duracao');
-  if (!servico) return null;
-  const inicio = new Date(dataHora).getTime();
-  const fim = inicio + servico.duracao * 60000;
-  const filtro = { barbeiro, status: { $ne: 'cancelado' } };
-  if (idIgnorado) filtro._id = { $ne: idIgnorado };
-  const existentes = await Agendamento.find(filtro).populate({ path: 'servico', select: 'duracao' });
-  const conflito = existentes.some((item) => {
-    const outroInicio = new Date(item.dataHora).getTime();
-    const outroFim = outroInicio + (item.servico?.duracao ?? 0) * 60000;
-    return inicio < outroFim && fim > outroInicio;
-  });
-  return conflito ? 'O barbeiro já possui um atendimento nesse intervalo.' : null;
-}
 export async function listar(req, res, next) { try { res.status(200).json(await Agendamento.find().populate(popular).sort({ dataHora: 1 })); } catch (e) { next(e); } }
 export async function buscarPorId(req, res, next) { try { const item = await Agendamento.findById(req.params.id).populate(popular); if (!item) return res.status(404).json({ mensagem: 'Agendamento não encontrado.' }); res.status(200).json(item); } catch (e) { next(e); } }
-export async function criar(req, res, next) { try { const erros = await validar(req.body); if (!erros.length) { const conflito = await validarConflito(req.body); if (conflito) erros.push(conflito); } if (erros.length) return res.status(400).json({ mensagem: 'Dados inválidos.', erros }); const item = await Agendamento.create(dados(req.body)); res.status(201).json(await item.populate(popular)); } catch (e) { next(e); } }
-export async function atualizar(req, res, next) { try { const erros = await validar(req.body, true); if (!Object.keys(req.body ?? {}).length) erros.push('Informe ao menos um campo.'); if (!erros.length) { const conflito = await validarConflito(req.body, req.params.id); if (conflito) erros.push(conflito); } if (erros.length) return res.status(400).json({ mensagem: 'Dados inválidos.', erros }); const item = await Agendamento.findByIdAndUpdate(req.params.id, dados(req.body), { returnDocument: 'after', runValidators: true }).populate(popular); if (!item) return res.status(404).json({ mensagem: 'Agendamento não encontrado.' }); res.status(200).json(item); } catch (e) { next(e); } }
-export async function excluir(req, res, next) { try { const item = await Agendamento.findByIdAndDelete(req.params.id); if (!item) return res.status(404).json({ mensagem: 'Agendamento não encontrado.' }); res.status(200).json({ mensagem: 'Agendamento excluído com sucesso.' }); } catch (e) { next(e); } }
+export async function criar(req, res, next) { try { const erros = await validar(req.body); let disponibilidade; if (!erros.length) { disponibilidade = await validarDisponibilidade({ barbeiro:req.body.barbeiro,servico:req.body.servico,dataHora:req.body.dataHora }); if (disponibilidade.erro) erros.push(disponibilidade.erro); } if (erros.length) return res.status(400).json({ mensagem: 'Dados inválidos.', erros }); const id=new mongoose.Types.ObjectId(); await reservarIntervalo({agendamento:id,barbeiro:req.body.barbeiro,dataHora:req.body.dataHora,duracao:disponibilidade.duracao}); try{const item=await Agendamento.create({_id:id,...dados(req.body)});res.status(201).json(await item.populate(popular));}catch(e){await liberarIntervalo(id);throw e;} } catch (e) { next(e); } }
+export async function atualizar(req, res, next) { try { const erros = await validar(req.body, true); if (!Object.keys(req.body ?? {}).length) erros.push('Informe ao menos um campo.'); const atual=await Agendamento.findById(req.params.id); if(!atual)return res.status(404).json({mensagem:'Agendamento não encontrado.'}); const combinado={barbeiro:req.body.barbeiro??atual.barbeiro,servico:req.body.servico??atual.servico,dataHora:req.body.dataHora??atual.dataHora,status:req.body.status??atual.status}; let disponibilidade;if(!erros.length&&combinado.status!=='cancelado'){disponibilidade=await validarDisponibilidade({...combinado,ignorarId:req.params.id});if(disponibilidade.erro)erros.push(disponibilidade.erro);} if (erros.length) return res.status(400).json({ mensagem: 'Dados inválidos.', erros }); if(combinado.status!=='cancelado')await reservarIntervalo({agendamento:atual._id,barbeiro:combinado.barbeiro,dataHora:combinado.dataHora,duracao:disponibilidade.duracao}); const item = await Agendamento.findByIdAndUpdate(req.params.id, dados(req.body), { returnDocument: 'after', runValidators: true }).populate(popular); if(combinado.status==='cancelado')await liberarIntervalo(atual._id); res.status(200).json(item); } catch (e) { next(e); } }
+export async function excluir(req, res, next) { try { const item = await Agendamento.findByIdAndDelete(req.params.id); if (!item) return res.status(404).json({ mensagem: 'Agendamento não encontrado.' }); await liberarIntervalo(item._id); res.status(200).json({ mensagem: 'Agendamento excluído com sucesso.' }); } catch (e) { next(e); } }

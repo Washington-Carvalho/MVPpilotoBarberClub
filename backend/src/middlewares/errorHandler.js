@@ -14,6 +14,10 @@ export function tratarErros(erro, req, res, next) {
     return res.status(400).json({ mensagem: 'O corpo da requisição contém JSON inválido.' });
   }
 
+  if (erro.status === 409) {
+    return res.status(409).json({ mensagem: erro.message });
+  }
+
   console.error('Erro interno:', erro.message);
   res.status(500).json({ mensagem: 'Ocorreu um erro interno. Tente novamente.' });
 }
