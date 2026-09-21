@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 
 const barbeiroSchema = new mongoose.Schema({
-  barbearia: { type: mongoose.Schema.Types.ObjectId, ref: 'Barbearia', index: true },
+  barbearia: { type: mongoose.Schema.Types.ObjectId, ref: 'Barbearia', required: [true, 'A barbearia é obrigatória.'], index: true },
   nome: { type: String, required: [true, 'O nome é obrigatório.'], trim: true, maxlength: 100 },
   telefone: { type: String, trim: true, maxlength: 20, default: '' },
   email: { type: String, trim: true, lowercase: true, maxlength: 150, default: '', index: true },
