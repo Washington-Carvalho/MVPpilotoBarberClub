@@ -6,5 +6,7 @@ export const authGuard: CanActivateFn = (route) => {
     router = inject(Router);
   if (!auth.autenticado()) return router.createUrlTree(['/login']);
   const perfis = route.data['perfis'] as Perfil[] | undefined;
-  return !perfis || auth.temPerfil(...perfis) ? true : router.createUrlTree(['/dashboard']);
+  return !perfis || auth.temPerfil(...perfis)
+    ? true
+    : router.createUrlTree([auth.rotaInicial()]);
 };

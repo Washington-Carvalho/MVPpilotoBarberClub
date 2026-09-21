@@ -1,16 +1,22 @@
-@if (auth.autenticado()) {
+@if (auth.autenticado() && !auth.temPerfil('cliente')) {
   <div class="app-shell" [class.menu-open]="menuAberto()">
     <aside class="sidebar" aria-label="Navegação principal">
-      <a class="brand" routerLink="/servicos" aria-label="Barber Club - início">
+      <a class="brand" [routerLink]="auth.rotaInicial()" aria-label="Barber Club - início">
         <img class="brand-mark" src="/favicon.ico" alt="" aria-hidden="true" />
         <span><strong>BARBER CLUB</strong><small>GESTÃO</small></span>
       </a>
 
       <div class="nav-label">MENU PRINCIPAL</div>
       <nav>
-        <a routerLink="/dashboard" routerLinkActive="active">
-          <span class="nav-icon" aria-hidden="true">⌂</span><span>Visão geral</span>
-        </a>
+        @if (auth.temPerfil('barbeiro')) {
+          <a routerLink="/profissional" routerLinkActive="active">
+            <span class="nav-icon" aria-hidden="true">⌂</span><span>Meu painel</span>
+          </a>
+        } @else {
+          <a routerLink="/dashboard" routerLinkActive="active">
+            <span class="nav-icon" aria-hidden="true">⌂</span><span>Visão geral</span>
+          </a>
+        }
         @if (auth.temPerfil('admin', 'recepcao')) {
           <a routerLink="/servicos" routerLinkActive="active">
             <span class="nav-icon" aria-hidden="true">✦</span><span>Serviços</span>
@@ -22,9 +28,11 @@
             <span class="nav-icon" aria-hidden="true">✂</span><span>Barbeiros</span>
           </a>
         }
-        <a routerLink="/agendamentos" routerLinkActive="active">
-          <span class="nav-icon" aria-hidden="true">□</span><span>Agenda</span>
-        </a>
+        @if (auth.temPerfil('admin', 'recepcao')) {
+          <a routerLink="/agendamentos" routerLinkActive="active">
+            <span class="nav-icon" aria-hidden="true">□</span><span>Agenda</span>
+          </a>
+        }
         @if (auth.temPerfil('admin')) {
           <a routerLink="/relatorios" routerLinkActive="active">
             <span class="nav-icon" aria-hidden="true">↗</span><span>Relatórios</span>

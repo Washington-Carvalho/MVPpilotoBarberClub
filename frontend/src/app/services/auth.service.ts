@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { tap } from 'rxjs';
-export type Perfil = 'admin' | 'recepcao' | 'barbeiro';
+export type Perfil = 'admin' | 'recepcao' | 'barbeiro' | 'cliente';
 export interface Usuario {
   nome: string;
   email: string;
@@ -40,6 +40,11 @@ export class AuthService {
   }
   temPerfil(...perfis: Perfil[]): boolean {
     return !!this.usuario() && perfis.includes(this.usuario()!.perfil);
+  }
+  rotaInicial(): string {
+    if (this.temPerfil('cliente')) return '/cliente';
+    if (this.temPerfil('barbeiro')) return '/profissional';
+    return '/dashboard';
   }
   private ler(): { token: string; usuario: Usuario } | null {
     try {

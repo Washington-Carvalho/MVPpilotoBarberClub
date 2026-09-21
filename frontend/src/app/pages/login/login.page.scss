@@ -102,12 +102,15 @@
 .access button:disabled {
   opacity: 0.6;
 }
-.access small {
-  display: block;
+.demo-accounts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
   margin-top: 16px;
-  color: #858585;
   text-align: center;
 }
+.demo-accounts span { grid-column: 1 / -1; color: #858585; font-size: .75rem; }
+.demo-accounts button { min-height: 36px; margin: 0; border: 1px solid #c9c4ba; background: transparent; color: #4a463f; font-size: .75rem; }
 .error {
   padding: 11px;
   margin-bottom: 16px;

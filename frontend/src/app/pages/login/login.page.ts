@@ -31,8 +31,16 @@ export class LoginPage {
       .login(this.form.controls.email.value, this.form.controls.senha.value)
       .pipe(finalize(() => this.carregando.set(false)))
       .subscribe({
-        next: () => this.router.navigateByUrl('/dashboard'),
+        next: () => this.router.navigateByUrl(this.auth.rotaInicial()),
         error: (e) => this.erro.set(e?.error?.mensagem || 'Não foi possível entrar.'),
       });
+  }
+  preencher(perfil: 'admin' | 'barbeiro' | 'cliente'): void {
+    const contas = {
+      admin: ['admin@barberclub.com', 'admin123'],
+      barbeiro: ['barbeiro@barberclub.com', 'barbeiro123'],
+      cliente: ['cliente@barberclub.com', 'cliente123'],
+    } as const;
+    this.form.setValue({ email: contas[perfil][0], senha: contas[perfil][1] });
   }
 }

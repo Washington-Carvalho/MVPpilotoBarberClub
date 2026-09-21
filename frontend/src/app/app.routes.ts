@@ -7,15 +7,19 @@ import { DashboardPage } from './pages/dashboard/dashboard.page';
 import { RelatoriosPage } from './pages/relatorios/relatorios.page';
 import { LoginPage } from './pages/login/login.page';
 import { authGuard } from './services/auth.guard';
+import { ClientePortalPage } from './pages/cliente-portal/cliente-portal.page';
+import { BarbeiroPortalPage } from './pages/barbeiro-portal/barbeiro-portal.page';
 
 export const routes: Routes = [
   { path: 'login', component: LoginPage },
-  { path: 'dashboard', component: DashboardPage, canActivate:[authGuard] },
+  { path: 'dashboard', component: DashboardPage, canActivate:[authGuard], data:{perfis:['admin','recepcao']} },
   { path: 'servicos', component: ServicosPage, canActivate:[authGuard], data:{perfis:['admin','recepcao']} },
   { path: 'clientes', component: ClientesPage, canActivate:[authGuard], data:{perfis:['admin','recepcao']} },
   { path: 'barbeiros', component: BarbeirosPage, canActivate:[authGuard], data:{perfis:['admin','recepcao']} },
-  { path: 'agendamentos', component: AgendamentosPage, canActivate:[authGuard] },
+  { path: 'agendamentos', component: AgendamentosPage, canActivate:[authGuard], data:{perfis:['admin','recepcao']} },
   { path: 'relatorios', component: RelatoriosPage, canActivate:[authGuard], data:{perfis:['admin']} },
+  { path: 'cliente', component: ClientePortalPage, canActivate:[authGuard], data:{perfis:['cliente']} },
+  { path: 'profissional', component: BarbeiroPortalPage, canActivate:[authGuard], data:{perfis:['barbeiro']} },
   { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
   { path: '**', redirectTo: 'dashboard' }
 ];
