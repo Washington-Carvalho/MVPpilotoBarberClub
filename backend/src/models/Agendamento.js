@@ -6,7 +6,8 @@ const agendamentoSchema = new mongoose.Schema({
   servico: { type: mongoose.Schema.Types.ObjectId, ref: 'Servico', required: [true, 'O serviço é obrigatório.'] },
   dataHora: { type: Date, required: [true, 'A data e hora são obrigatórias.'] },
   status: { type: String, enum: ['agendado', 'confirmado', 'concluido', 'cancelado'], default: 'agendado' },
-  observacoes: { type: String, trim: true, maxlength: 500, default: '' }
+  observacoes: { type: String, trim: true, maxlength: 500, default: '' },
+  historico: [{ status: String, autor: String, data: { type: Date, default: Date.now } }]
 }, { timestamps: true, versionKey: false });
 
 export const Agendamento = mongoose.model('Agendamento', agendamentoSchema);

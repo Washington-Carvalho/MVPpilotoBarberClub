@@ -7,7 +7,8 @@ import barbeiroRoutes from './routes/barbeiroRoutes.js';
 import agendamentoRoutes from './routes/agendamentoRoutes.js';
 import { rotaNaoEncontrada, tratarErros } from './middlewares/errorHandler.js';
 import authRoutes from './routes/authRoutes.js';
-import { autenticar } from './middlewares/autenticacao.js';
+import { autenticar, permitir } from './middlewares/autenticacao.js';
+import portalRoutes from './routes/portalRoutes.js';
 
 const app = express();
 const origensPermitidas = new Set([
@@ -30,10 +31,11 @@ app.use(express.json({ limit: '20kb' }));
 app.get('/api/health', (req, res) => res.status(200).json({ status: 'ok' }));
 app.use('/api/auth', authRoutes);
 app.use('/api', autenticar);
-app.use('/api/servicos', servicoRoutes);
-app.use('/api/clientes', clienteRoutes);
-app.use('/api/barbeiros', barbeiroRoutes);
-app.use('/api/agendamentos', agendamentoRoutes);
+app.use('/api/portal', portalRoutes);
+app.use('/api/servicos', permitir('admin','recepcao'), servicoRoutes);
+app.use('/api/clientes', permitir('admin','recepcao'), clienteRoutes);
+app.use('/api/barbeiros', permitir('admin','recepcao'), barbeiroRoutes);
+app.use('/api/agendamentos', permitir('admin','recepcao'), agendamentoRoutes);
 app.use(rotaNaoEncontrada);
 app.use(tratarErros);
 
