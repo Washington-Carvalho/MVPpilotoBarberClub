@@ -1,6 +1,8 @@
 import mongoose from 'mongoose';
 
 const agendamentoSchema = new mongoose.Schema({
+  // Opcional para preservar documentos antigos; novos cadastros derivam do profissional.
+  barbearia: { type: mongoose.Schema.Types.ObjectId, ref: 'Barbearia', default: null },
   cliente: { type: mongoose.Schema.Types.ObjectId, ref: 'Cliente', required: [true, 'O cliente é obrigatório.'] },
   barbeiro: { type: mongoose.Schema.Types.ObjectId, ref: 'Barbeiro', required: [true, 'O barbeiro é obrigatório.'] },
   servico: { type: mongoose.Schema.Types.ObjectId, ref: 'Servico', required: [true, 'O serviço é obrigatório.'] },
