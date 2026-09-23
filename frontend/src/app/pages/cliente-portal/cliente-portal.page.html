@@ -55,7 +55,10 @@
                 @else if(resultado.prioridade === 0) {<span class="location-badge">Mesmo bairro e cidade</span>}
                 @else if(resultado.prioridade === 1) {<span class="location-badge">Mesma cidade</span>}
               </div>
-              <button class="secondary copy-address" type="button" (click)="copiarEndereco(resultado.unidade)" [disabled]="copiando() !== null" [attr.aria-label]="'Copiar endereço de ' + resultado.unidade.nome">{{copiando() === resultado.unidade._id ? 'Copiando…' : 'Copiar endereço'}}</button>
+              <div class="shop-actions">
+                <button class="primary book-shop" type="button" (click)="agendarNaUnidade(resultado.unidade)" [attr.aria-label]="'Agendar na ' + resultado.unidade.nome">Agendar nesta unidade</button>
+                <button class="secondary copy-address" type="button" (click)="copiarEndereco(resultado.unidade)" [disabled]="copiando() !== null" [attr.aria-label]="'Copiar endereço de ' + resultado.unidade.nome">{{copiando() === resultado.unidade._id ? 'Copiando…' : 'Copiar endereço'}}</button>
+              </div>
             </article>
           }</div>
         }

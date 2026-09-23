@@ -46,6 +46,28 @@ describe('Agendamento multiunidade', () => {
     expect(page.podeConfirmar()).toBe(false);
     expect(api.profissionais).not.toHaveBeenCalled();
   });
+  it('card da Home abre Agendar com a unidade correta e sem repetir catálogo', async () => {
+    const harness = await RouterTestingHarness.create();
+    const page = await harness.navigateByUrl('/cliente?aba=inicio', ClientePortalPage);
+    harness.detectChanges();
+    const cards = harness.routeNativeElement!.querySelectorAll<HTMLButtonElement>('.book-shop');
+    expect(cards.length).toBe(2);
+    cards[1].click(); await harness.fixture.whenStable(); harness.detectChanges();
+    expect(TestBed.inject(Router).url).toContain(`barbearia=${b}`);
+    expect(page.aba()).toBe('agendar'); expect(page.unidadeAtual()).toBe(b);
+    expect(api.profissionais).toHaveBeenCalledExactlyOnceWith(b);
+    expect(api.catalogo).toHaveBeenCalledTimes(1);
+  });
+  it('Novo agendamento da Agenda inicia a seleção de unidade', async () => {
+    const { page, harness } = await abrir(a); completar(page);
+    await harness.navigateByUrl('/cliente?aba=agenda'); harness.detectChanges();
+    const botao = harness.routeNativeElement!.querySelector<HTMLButtonElement>('header button')!;
+    expect(botao.textContent).toContain('Novo agendamento');
+    botao.click(); await harness.fixture.whenStable(); harness.detectChanges();
+    expect(page.aba()).toBe('agendar'); expect(page.unidadeAtual()).toBe('');
+    expect(page.form.controls.barbeiro.value).toBe(''); expect(page.horarios()).toEqual([]);
+    expect(page.form.controls.servico.disabled).toBe(true);
+  });
   it('pré-seleciona unidade válida da URL e consulta somente sua equipe', async () => {
     const { page, elemento } = await abrir(a);
     expect(page.form.controls.barbearia.value).toBe(a);

@@ -149,10 +149,14 @@ export class ClientePortalPage implements OnInit {
     finally { this.copiando.set(null); }
   }
 
-  abrirAgendamento(a?: Agendamento): void {
+  agendarNaUnidade(unidade: BarbeariaPublica): void {
+    this.abrirAgendamento(undefined, unidade._id);
+  }
+
+  abrirAgendamento(a?: Agendamento, unidade = a?.barbearia?._id ?? ''): void {
     this.form.reset({ barbearia: '', servico: a?.servico._id ?? '', barbeiro: '', data: '', dataHora: '', observacoes: '' }, { emitEvent: false });
     this.unidadeAtual.set(''); this.invalidarHorarios(); this.atualizarControles();
-    void this.router.navigate([], { relativeTo: this.route, queryParams: { aba: 'agendar', barbearia: a?.barbearia?._id ?? null }, queryParamsHandling: 'merge' });
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { aba: 'agendar', barbearia: unidade || null }, queryParamsHandling: 'merge' });
   }
 
   aplicarUnidade(id: string): void {
