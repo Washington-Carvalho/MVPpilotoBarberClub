@@ -1,6 +1,291 @@
-<main class="client-app">@if(carregando()){<div class="loading">Carregando sua experiência…</div>}@else if(dados();as d){<header><div><span class="eyebrow">OLÁ, {{d.cliente.nome.toUpperCase()}}</span><h1>{{aba()==='inicio'?'Encontre seu próximo horário.':aba()==='agendar'?'Novo agendamento':aba()==='agenda'?'Meus agendamentos':'Meu perfil'}}</h1></div>@if(aba()!=='agendar'){<button class="primary" (click)="abrirAgendamento()">Agendar agora</button>}</header>@if(erro()){<div class="notice error">{{erro()}}</div>}@if(sucesso()){<div class="notice success">{{sucesso()}}</div>}
-@if(aba()==='inicio'){<section class="next"><span>PRÓXIMO AGENDAMENTO</span>@if(proximos()[0];as p){<strong>{{p.dataHora|date:'dd/MM, HH:mm'}} · {{p.servico.nome}}</strong><small>com {{p.barbeiro.nome}}</small>}@else{<strong>Nenhum horário marcado</strong><small>Escolha um serviço para começar.</small>}</section><section class="barbershop"><div class="cover"><img src="/logo.png" alt=""></div><div class="shop-info"><div><span class="eyebrow">BARBEARIA DISPONÍVEL</span><h2>{{d.barbearia.nome}}</h2><p>{{d.barbearia.descricao}}</p><p class="meta">{{d.barbearia.bairro}} · {{d.barbearia.cidade}}<br>{{d.barbearia.horario}}</p></div><button class="favorite" (click)="favoritar()" [attr.aria-label]="d.cliente.favorita?'Remover dos favoritos':'Adicionar aos favoritos'">{{d.cliente.favorita?'★ Favorita':'☆ Favoritar'}}</button></div><div class="services">@for(s of d.servicos;track s._id){<article><div><strong>{{s.nome}}</strong><small>{{s.duracao}} min</small></div><b>{{s.preco|currency:'BRL'}}</b></article>}</div><button class="primary wide" (click)="abrirAgendamento()">Escolher serviço e horário</button></section>}
-@if(aba()==='agendar'){<section class="booking"><div class="steps"><b [class.on]="passo()>=1">1 Serviço</b><b [class.on]="passo()>=2">2 Profissional</b><b [class.on]="passo()>=3">3 Data</b><b [class.on]="passo()>=4">4 Horário</b></div><form [formGroup]="form" (ngSubmit)="confirmar()"><label>Serviço<select formControlName="servico" (change)="passo.set(2);horarios.set([])"><option value="">Selecione</option>@for(s of d.servicos;track s._id){<option [value]="s._id">{{s.nome}} · {{s.preco|currency:'BRL'}} · {{s.duracao}} min</option>}</select></label><label>Profissional<select formControlName="barbeiro" (change)="passo.set(3);horarios.set([])"><option value="">Selecione</option>@for(b of d.barbeiros;track b._id){<option [value]="b._id">{{b.nome}}</option>}</select></label><label>Data<input type="date" formControlName="data" (change)="buscarHorarios()"></label>@if(horarios().length){<fieldset><legend>Horários disponíveis</legend><div class="slots">@for(h of horarios();track h){<label><input type="radio" formControlName="dataHora" [value]="h"><span>{{h|date:'HH:mm'}}</span></label>}</div></fieldset>}@else if(form.controls.data.value){<p class="empty">Nenhum horário disponível para esta seleção.</p>}<label>Observação para o profissional<textarea formControlName="observacoes" maxlength="500" rows="3" placeholder="Opcional"></textarea></label>@if(servicoSelecionado();as s){<div class="review"><strong>Resumo</strong><span>{{s.nome}} · {{s.duracao}} min · {{s.preco|currency:'BRL'}}</span><span>{{barbeiroSelecionado()?.nome||'Escolha o profissional'}}</span><small>{{d.barbearia.cancelamento}}</small></div>}<div class="actions"><button type="button" class="secondary" (click)="aba.set('inicio')">Voltar</button><button class="primary" [disabled]="form.invalid||salvando()">{{salvando()?'Confirmando…':'Confirmar agendamento'}}</button></div></form></section>}
-@if(aba()==='agenda'){<section class="appointments"><h2>Próximos</h2>@if(!proximos().length){<p class="empty">Você não possui próximos agendamentos.</p>}@for(x of proximos();track x._id){<article><time>{{x.dataHora|date:'dd/MM/yyyy, HH:mm'}}</time><strong>{{x.servico.nome}}</strong><span>{{d.barbearia.nome}} · {{x.barbeiro.nome}}</span><b>{{x.servico.preco|currency:'BRL'}}</b><div><button (click)="abrirAgendamento(x)">Reagendar</button><button class="danger" (click)="cancelar(x)">Cancelar</button></div></article>}<h2>Histórico</h2>@if(!historico().length){<p class="empty">Seu histórico aparecerá aqui.</p>}@for(x of historico();track x._id){<article><time>{{x.dataHora|date:'dd/MM/yyyy, HH:mm'}}</time><strong>{{x.servico.nome}}</strong><span>{{x.barbeiro.nome}} · {{x.status}}</span><b>{{x.servico.preco|currency:'BRL'}}</b><div><button (click)="abrirAgendamento(x)">Agendar novamente</button></div></article>}</section>}
-@if(aba()==='perfil'){<section class="profile"><form [formGroup]="perfilForm" (ngSubmit)="salvarPerfil()"><label>Nome<input formControlName="nome"></label><label>Telefone<input formControlName="telefone"></label><label>E-mail<input [value]="d.cliente.email" disabled></label><button class="primary">Salvar alterações</button></form><button class="logout" (click)="auth.sair()">Encerrar sessão</button></section>}}
-</main><nav class="bottom-nav" aria-label="Navegação do cliente"><button [class.active]="aba()==='inicio'" (click)="aba.set('inicio')">⌂<span>Início</span></button><button [class.active]="aba()==='agendar'" (click)="abrirAgendamento()">＋<span>Agendar</span></button><button [class.active]="aba()==='agenda'" (click)="aba.set('agenda')">□<span>Agenda</span></button><button [class.active]="aba()==='perfil'" (click)="aba.set('perfil')">♙<span>Perfil</span></button><button class="logout-nav" type="button" (click)="auth.sair()" aria-label="Sair da conta">↪<span>Sair</span></button></nav>
+<main class="client-app">
+  @if (erro()) {
+    <div class="portal-feedback error" role="alert">
+      {{ erro() }}
+      @if (!dados() && !carregando()) {
+        <button type="button" (click)="carregar()">Tentar novamente</button>
+      }
+    </div>
+  }
+  @if (sucesso()) {
+    <div class="portal-feedback success" role="status">{{ sucesso() }}</div>
+  }
+  @if (carregando()) {
+    <div class="loading">Carregando sua experiência…</div>
+  } @else if (dados(); as d) {
+    <header>
+      <div>
+        <span class="eyebrow">OLÁ, {{ d.cliente.nome.toUpperCase() }}</span>
+        <h1>
+          {{
+            aba() === 'inicio'
+              ? 'Encontre seu próximo horário.'
+              : aba() === 'agendar'
+                ? 'Novo agendamento'
+                : aba() === 'agenda'
+                  ? 'Meus agendamentos'
+                  : 'Meu perfil'
+          }}
+        </h1>
+      </div>
+      @if (aba() === 'inicio') {
+        <button class="primary" (click)="abrirAgendamento()">Agendar agora</button>
+      } @else if (aba() === 'agenda') {
+        <button class="primary" (click)="abrirAgendamento()">Novo agendamento</button>
+      }
+    </header>
+    @if (aba() === 'inicio') {
+      <section class="next"><span>PRÓXIMO AGENDAMENTO</span>@if(proximos()[0]; as p) {<strong>{{p.dataHora | date:'dd/MM, HH:mm'}} · {{p.servico.nome}}</strong><small>com {{p.barbeiro.nome}}</small>} @else {<strong>Nenhum horário marcado</strong><small>Escolha um serviço para começar.</small>}</section>
+      <section class="catalogue" aria-labelledby="catalogue-title">
+        <h2 id="catalogue-title">Barbearias</h2>
+        <div class="shop-search"><label for="busca-unidades">Pesquisar por nome, cidade ou bairro</label><div><input id="busca-unidades" type="search" #pesquisa [value]="busca()" (input)="busca.set(pesquisa.value)" placeholder="Ex.: Centro, São Paulo…" maxlength="150">@if(busca()) {<button type="button" class="secondary" (click)="busca.set('')">Limpar pesquisa</button>}</div></div>
+        @if(!temLocalizacao()) {<p class="location-hint">Cadastre seu endereço no <button type="button" (click)="navegar('perfil')">Perfil</button> para priorizar barbearias perto de você.</p>}
+        @if(carregandoCatalogo()) {<p class="empty" role="status">Carregando barbearias…</p>}
+        @else if(erroCatalogo()) {<div class="catalogue-error" role="alert"><p>{{erroCatalogo()}}</p><button class="secondary" type="button" (click)="carregarCatalogo()">Tentar novamente</button></div>}
+        @else if(!resultados().length) {<div class="empty" role="status"><p>Nenhuma barbearia encontrada.</p>@if(busca()) {<button class="secondary" type="button" (click)="busca.set('')">Limpar pesquisa</button>}</div>}
+        @else {
+          <p class="result-count" aria-live="polite">{{resultados().length}} barbearia(s)</p>
+          <div class="shop-grid">@for(resultado of resultados(); track resultado.unidade._id) {
+            <article class="barbershop shop-card">
+              <div class="shop-info"><span class="eyebrow">BARBEARIA</span><h3>{{resultado.unidade.nome}}</h3>
+                @if(resultado.unidade.descricao) {<p>{{resultado.unidade.descricao}}</p>}
+                <address>{{formatarEndereco(resultado.unidade)}}</address>
+                <p class="meta">{{expediente(resultado.unidade)}}<br>{{resultado.unidade.quantidadeBarbeiros}} profissional(is) ativo(s)</p>
+                @if(resultado.distancia !== null) {<span class="location-badge">{{resultado.distancia | number:'1.1-1':'pt-BR'}} km em linha reta</span>}
+                @else if(resultado.prioridade === 0) {<span class="location-badge">Mesmo bairro e cidade</span>}
+                @else if(resultado.prioridade === 1) {<span class="location-badge">Mesma cidade</span>}
+              </div>
+              <button class="secondary copy-address" type="button" (click)="copiarEndereco(resultado.unidade)" [disabled]="copiando() !== null" [attr.aria-label]="'Copiar endereço de ' + resultado.unidade.nome">{{copiando() === resultado.unidade._id ? 'Copiando…' : 'Copiar endereço'}}</button>
+            </article>
+          }</div>
+        }
+        <button class="favorite legacy-favorite" type="button" (click)="favoritar()">{{d.cliente.favorita ? '★ Barber Club nos favoritos' : '☆ Favoritar Barber Club'}}</button>
+      </section>
+    }
+    @if (aba() === 'agendar') {
+      <section class="booking">
+        <div class="steps">
+          <b [class.on]="passo() >= 1">1 Serviço</b><b [class.on]="passo() >= 2">2 Profissional</b
+          ><b [class.on]="passo() >= 3">3 Data</b><b [class.on]="passo() >= 4">4 Horário</b>
+        </div>
+        <form [formGroup]="form" (ngSubmit)="confirmar()">
+          <label
+            >Serviço<select formControlName="servico" (change)="passo.set(2); horarios.set([])">
+              <option value="">Selecione</option>
+              @for (s of d.servicos; track s._id) {
+                <option [value]="s._id">
+                  {{ s.nome }} · {{ s.preco | currency: 'BRL' }} · {{ s.duracao }} min
+                </option>
+              }
+            </select></label
+          ><label
+            >Profissional<select
+              formControlName="barbeiro"
+              (change)="passo.set(3); horarios.set([])"
+            >
+              <option value="">Selecione</option>
+              @for (b of d.barbeiros; track b._id) {
+                <option [value]="b._id">{{ b.nome }}</option>
+              }
+            </select></label
+          ><label
+            >Data<input type="date" formControlName="data" (change)="buscarHorarios()"
+          /></label>
+          @if (horarios().length) {
+            <fieldset>
+              <legend>Horários disponíveis</legend>
+              <div class="slots">
+                @for (h of horarios(); track h) {
+                  <label
+                    ><input type="radio" formControlName="dataHora" [value]="h" /><span>{{
+                      h | date: 'HH:mm'
+                    }}</span></label
+                  >
+                }
+              </div>
+            </fieldset>
+          } @else if (form.controls.data.value) {
+            <p class="empty">Nenhum horário disponível para esta seleção.</p>
+          }
+          <label
+            >Observação para o profissional<textarea
+              formControlName="observacoes"
+              maxlength="500"
+              rows="3"
+              placeholder="Opcional"
+            ></textarea>
+          </label>
+          @if (servicoSelecionado(); as s) {
+            <div class="review">
+              <strong>Resumo</strong
+              ><span>{{ s.nome }} · {{ s.duracao }} min · {{ s.preco | currency: 'BRL' }}</span
+              ><span>{{ barbeiroSelecionado()?.nome || 'Escolha o profissional' }}</span
+              ><small>{{ d.politicaCancelamento }}</small>
+            </div>
+          }
+          <div class="actions">
+            <button type="button" class="secondary" (click)="navegar('inicio')">Voltar</button
+            ><button class="primary" [disabled]="form.invalid || salvando()">
+              {{ salvando() ? 'Confirmando…' : 'Confirmar agendamento' }}
+            </button>
+          </div>
+        </form>
+      </section>
+    }
+    @if (aba() === 'agenda') {
+      <section class="appointments">
+        <h2>Próximos</h2>
+        @if (!proximos().length) {
+          <p class="empty">Você não possui próximos agendamentos.</p>
+        }
+        @for (x of proximos(); track x._id) {
+          <article>
+            <time>{{ x.dataHora | date: 'dd/MM/yyyy, HH:mm' }}</time
+            ><strong>{{ x.servico.nome }}</strong
+            ><span>{{ x.barbeiro.nome }}</span
+            ><b>{{ x.servico.preco | currency: 'BRL' }}</b>
+            <div>
+              <button (click)="abrirAgendamento(x)">Reagendar</button
+              ><button class="danger" (click)="cancelar(x)">Cancelar</button>
+            </div>
+          </article>
+        }
+        <h2>Histórico</h2>
+        @if (!historico().length) {
+          <p class="empty">Seu histórico aparecerá aqui.</p>
+        }
+        @for (x of historico(); track x._id) {
+          <article>
+            <time>{{ x.dataHora | date: 'dd/MM/yyyy, HH:mm' }}</time
+            ><strong>{{ x.servico.nome }}</strong
+            ><span>{{ x.barbeiro.nome }} · {{ x.status }}</span
+            ><b>{{ x.servico.preco | currency: 'BRL' }}</b>
+            <div><button (click)="abrirAgendamento(x)">Agendar novamente</button></div>
+          </article>
+        }
+      </section>
+    }
+    @if (aba() === 'perfil') {
+      <section class="profile">
+        <form [formGroup]="perfilForm" (ngSubmit)="salvarPerfil()">
+          <fieldset class="profile-fields" [disabled]="salvandoPerfil()">
+            <legend>Seus dados</legend>
+            <label for="cliente-nome"
+              >Nome<input
+                id="cliente-nome"
+                formControlName="nome"
+                maxlength="100"
+                autocomplete="name"
+            /></label>
+            <label for="cliente-telefone"
+              >Telefone<input
+                id="cliente-telefone"
+                formControlName="telefone"
+                maxlength="20"
+                type="tel"
+                autocomplete="tel"
+            /></label>
+            <label for="cliente-email"
+              >E-mail<input id="cliente-email" [value]="d.cliente.email" disabled
+            /></label>
+          </fieldset>
+          <fieldset
+            class="profile-fields address-fields"
+            formGroupName="endereco"
+            [disabled]="salvandoPerfil()"
+          >
+            <legend>Endereço (opcional)</legend>
+            <p class="full location-hint">Você pode usar o portal sem preencher o endereço.</p>
+            <label for="cliente-cep"
+              >CEP<input
+                id="cliente-cep"
+                formControlName="cep"
+                maxlength="9"
+                inputmode="numeric"
+                autocomplete="postal-code"
+            /></label>
+            <label for="cliente-logradouro" class="full"
+              >Logradouro<input
+                id="cliente-logradouro"
+                formControlName="logradouro"
+                maxlength="200"
+                autocomplete="address-line1"
+            /></label>
+            <label for="cliente-numero"
+              >Número<input id="cliente-numero" formControlName="numero" maxlength="20"
+            /></label>
+            <label for="cliente-complemento"
+              >Complemento<input
+                id="cliente-complemento"
+                formControlName="complemento"
+                maxlength="100"
+                autocomplete="address-line2"
+            /></label>
+            <label for="cliente-bairro"
+              >Bairro<input id="cliente-bairro" formControlName="bairro" maxlength="100"
+            /></label>
+            <label for="cliente-cidade"
+              >Cidade<input
+                id="cliente-cidade"
+                formControlName="cidade"
+                maxlength="100"
+                autocomplete="address-level2"
+            /></label>
+            <label for="cliente-estado"
+              >Estado (UF)<input
+                id="cliente-estado"
+                formControlName="estado"
+                maxlength="2"
+                autocomplete="address-level1"
+                placeholder="SP"
+            /></label>
+            <details class="full coordinates">
+              <summary>Coordenadas opcionais</summary>
+              <p>
+                Preencha somente se conhecer as coordenadas do endereço. Atualize ou limpe esses
+                campos se mudar de endereço.
+              </p>
+              <div class="coordinate-inputs">
+                <label for="cliente-latitude"
+                  >Latitude<input
+                    id="cliente-latitude"
+                    formControlName="latitude"
+                    type="number"
+                    min="-90"
+                    max="90"
+                    step="any"
+                /></label>
+                <label for="cliente-longitude"
+                  >Longitude<input
+                    id="cliente-longitude"
+                    formControlName="longitude"
+                    type="number"
+                    min="-180"
+                    max="180"
+                    step="any"
+                /></label>
+              </div>
+            </details>
+          </fieldset>
+          <button class="primary" [disabled]="salvandoPerfil()">
+            {{ salvandoPerfil() ? 'Salvando…' : 'Salvar alterações' }}
+          </button>
+        </form>
+        <button class="logout" (click)="auth.sair()">Encerrar sessão</button>
+      </section>
+    }
+  }
+</main>
+<nav class="bottom-nav" aria-label="Navegação do cliente">
+  <button [class.active]="aba() === 'inicio'" (click)="navegar('inicio')">
+    ⌂<span>Início</span></button
+  ><button [class.active]="aba() === 'agendar'" (click)="abrirAgendamento()">
+    ＋<span>Agendar</span></button
+  ><button [class.active]="aba() === 'agenda'" (click)="navegar('agenda')">
+    □<span>Agenda</span></button
+  ><button [class.active]="aba() === 'perfil'" (click)="navegar('perfil')">
+    ♙<span>Perfil</span></button
+  ><button class="logout-nav" type="button" (click)="auth.sair()" aria-label="Sair da conta">
+    ↪<span>Sair</span>
+  </button>
+</nav>

@@ -1,0 +1,15 @@
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 24px; border: 0; margin: 0; padding: 0; min-width: 0; }
+.field, .fields > * { min-width: 0; }
+.unidade { margin-bottom: 20px; max-width: 500px; }
+.section-title { gap: 16px; flex-wrap: wrap; }
+.section-title > span, .help { color: #686a6b; font-size: .82rem; }
+.help { margin-top: 8px; line-height: 1.5; }
+.dias { border: 1px solid #dedbd4; display: flex; flex-wrap: wrap; gap: 16px; padding: 16px; }
+.dias legend { font-size: .85rem; font-weight: 700; }
+.dias label, .situacao { display: flex; align-items: center; gap: 8px; min-height: 36px; }
+.feedback { padding: 16px; margin-bottom: 20px; overflow-wrap: anywhere; }
+.feedback.error { background: #fae9e7; color: #8a3028; }
+.feedback.success { background: #e7f3eb; color: #275c3a; }
+.feedback button { margin-left: 10px; background: transparent; border: 1px solid currentColor; color: inherit; padding: 8px; }
+input.ng-invalid.ng-touched { border-color: #a34437; }
+@media (max-width: 720px) { .fields { grid-template-columns: 1fr; } .section-title { align-items: flex-start; flex-direction: column; } }

@@ -9,6 +9,7 @@ import { rotaNaoEncontrada, tratarErros } from './middlewares/errorHandler.js';
 import authRoutes from './routes/authRoutes.js';
 import { autenticar, permitir } from './middlewares/autenticacao.js';
 import portalRoutes from './routes/portalRoutes.js';
+import barbeariaRoutes from './routes/barbeariaRoutes.js';
 
 const app = express();
 const origensPermitidas = new Set([
@@ -24,7 +25,7 @@ app.use(cors({
     if (!origem || origensPermitidas.has(origem)) return callback(null, true);
     callback(new Error('Origem não permitida pelo CORS.'));
   },
-  methods: ['GET', 'POST', 'PUT', 'DELETE']
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']
 }));
 app.use(express.json({ limit: '20kb' }));
 
@@ -32,6 +33,7 @@ app.get('/api/health', (req, res) => res.status(200).json({ status: 'ok' }));
 app.use('/api/auth', authRoutes);
 app.use('/api', autenticar);
 app.use('/api/portal', portalRoutes);
+app.use('/api/barbearias', barbeariaRoutes);
 app.use('/api/servicos', permitir('admin','recepcao'), servicoRoutes);
 app.use('/api/clientes', permitir('admin','recepcao'), clienteRoutes);
 app.use('/api/barbeiros', permitir('admin','recepcao'), barbeiroRoutes);

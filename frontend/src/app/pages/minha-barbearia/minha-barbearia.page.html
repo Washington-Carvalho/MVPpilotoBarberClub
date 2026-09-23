@@ -1,0 +1,39 @@
+<main>
+  <section class="page-heading"><div><span class="eyebrow">GESTÃO</span><h1>Minha Barbearia</h1><p>Informações e expediente das unidades que você administra.</p></div></section>
+  @if (erro()) { <div class="feedback error" role="alert">{{ erro() }} <button type="button" (click)="carregar()" [disabled]="salvando() || carregando()">Recarregar dados</button></div> }
+  @if (sucesso()) { <div class="feedback success" role="status">{{ sucesso() }}</div> }
+  @if (carregando()) { <div class="state" role="status">Carregando sua barbearia…</div> }
+  @else if (!unidades().length) { <section class="state empty"><strong>Nenhuma barbearia vinculada à sua conta.</strong><p>O responsável pelo cadastro precisa vincular seu e-mail à unidade.</p></section> }
+  @else {
+    @if (unidades().length > 1) {
+      <div class="field unidade"><label for="unidade">Unidade</label><select id="unidade" #unidade [value]="selecionada()?._id" (change)="selecionar(unidade.value)" [disabled]="salvando()">@for (u of unidades(); track u._id) { <option [value]="u._id">{{u.nome}}</option> }</select></div>
+    }
+    <section class="form-card">
+      <div class="section-title"><h2>Dados da unidade</h2><span>{{ selecionada()?.quantidadeBarbeiros }} profissional(is) ativo(s)</span></div>
+      <form [formGroup]="form" (ngSubmit)="salvar()">
+        <fieldset class="fields full" [disabled]="salvando()">
+          <div class="field"><label for="nome">Nome *</label><input id="nome" formControlName="nome" maxlength="120"></div>
+          <div class="field"><label for="telefone">Telefone</label><input id="telefone" formControlName="telefone" maxlength="20" type="tel"></div>
+          <div class="field full"><label for="descricao">Descrição</label><textarea id="descricao" formControlName="descricao" maxlength="500" rows="2"></textarea></div>
+          <div class="field full"><label for="endereco">Endereço / logradouro *</label><input id="endereco" formControlName="endereco" maxlength="200"><p class="help">Se o endereço antigo já inclui o número, você pode mantê-lo como está.</p></div>
+          <div class="field"><label for="numero">Número</label><input id="numero" formControlName="numero" maxlength="20"></div>
+          <div class="field"><label for="complemento">Complemento</label><input id="complemento" formControlName="complemento" maxlength="100"></div>
+          <div class="field"><label for="bairro">Bairro *</label><input id="bairro" formControlName="bairro" maxlength="100"></div>
+          <div class="field"><label for="cidade">Cidade *</label><input id="cidade" formControlName="cidade" maxlength="100"></div>
+          <div class="field"><label for="estado">Estado (UF)</label><input id="estado" formControlName="estado" maxlength="2" placeholder="SP"></div>
+          <div class="field"><label for="cep">CEP</label><input id="cep" formControlName="cep" inputmode="numeric" maxlength="9" placeholder="00000-000"></div>
+          <div class="field"><label for="abertura">Abertura *</label><input id="abertura" formControlName="horarioAbertura" type="time"></div>
+          <div class="field"><label for="fechamento">Fechamento *</label><input id="fechamento" formControlName="horarioFechamento" type="time"></div>
+          <fieldset class="dias full"><legend>Dias de funcionamento *</legend>@for (dia of dias; track $index; let i = $index) { <label><input type="checkbox" [checked]="form.controls.diasFuncionamento.value.includes(i)" (change)="alternarDia(i)">{{dia}}</label> }</fieldset>
+          <div class="field full"><label for="expediente">Observações do expediente</label><textarea id="expediente" formControlName="expedienteObservacoes" rows="2" maxlength="500"></textarea></div>
+          <div class="field full"><label for="timezone">Fuso horário *</label><input id="timezone" formControlName="timezone" maxlength="100"><p class="help">Exemplo: America/Sao_Paulo. O expediente deve começar e terminar no mesmo dia.</p></div>
+          <div class="field"><label for="latitude">Latitude (opcional)</label><input id="latitude" formControlName="latitude" type="number" min="-90" max="90" step="any"></div>
+          <div class="field"><label for="longitude">Longitude (opcional)</label><input id="longitude" formControlName="longitude" type="number" min="-180" max="180" step="any"></div>
+          <p class="help full">Informe ambas as coordenadas apenas se forem conhecidas. O cadastro funciona sem elas.</p>
+          <label class="situacao full"><input type="checkbox" formControlName="ativo"> Barbearia ativa</label>
+        </fieldset>
+        <div class="form-actions full"><button class="primary" [disabled]="salvando()">{{salvando() ? 'Salvando…' : 'Salvar alterações'}}</button></div>
+      </form>
+    </section>
+  }
+</main>

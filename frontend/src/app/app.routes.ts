@@ -9,9 +9,11 @@ import { LoginPage } from './pages/login/login.page';
 import { authGuard } from './services/auth.guard';
 import { ClientePortalPage } from './pages/cliente-portal/cliente-portal.page';
 import { BarbeiroPortalPage } from './pages/barbeiro-portal/barbeiro-portal.page';
+import { MinhaBarbeariaPage } from './pages/minha-barbearia/minha-barbearia.page';
 
 export const routes: Routes = [
   { path: 'login', component: LoginPage },
+  { path: 'minha-barbearia', component: MinhaBarbeariaPage, canActivate: [authGuard], data: { perfis: ['admin'] } },
   { path: 'dashboard', component: DashboardPage, canActivate:[authGuard], data:{perfis:['admin','recepcao']} },
   { path: 'servicos', component: ServicosPage, canActivate:[authGuard], data:{perfis:['admin','recepcao']} },
   { path: 'clientes', component: ClientesPage, canActivate:[authGuard], data:{perfis:['admin','recepcao']} },

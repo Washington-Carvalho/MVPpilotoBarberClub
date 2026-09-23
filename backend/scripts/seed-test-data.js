@@ -5,7 +5,7 @@ import { Barbearia } from '../src/models/Barbearia.js';
 import { Barbeiro } from '../src/models/Barbeiro.js';
 
 const unidades = [
-  { nome: 'Barber Club Centro', descricao: 'Unidade central para testes do TCC.', telefone: '(11) 3333-1001', endereco: 'Rua das Palmeiras, 120', bairro: 'Centro', cidade: 'São Paulo', adminEmail: 'admin@barberclub.com', ativo: true },
+  { nome: 'Barber Club Centro', descricao: 'Unidade central para testes do TCC.', telefone: '(11) 3333-1001', endereco: 'Rua das Palmeiras, 120', bairro: 'Centro', cidade: 'São Paulo', adminEmail: (process.env.ADMIN_EMAIL || 'admin@barberclub.com').trim().toLowerCase(), recepcaoEmails: [(process.env.RECEPCAO_EMAIL || 'recepcao@barberclub.com').trim().toLowerCase()], ativo: true },
   { nome: 'Barber Club Norte', descricao: 'Unidade da zona norte para testes do TCC.', telefone: '(11) 3333-1002', endereco: 'Avenida Nova, 845', bairro: 'Santana', cidade: 'São Paulo', adminEmail: 'admin.norte@barberclub.test', ativo: true },
   { nome: 'Barber Club Sul', descricao: 'Unidade da zona sul para testes do TCC.', telefone: '(11) 3333-1003', endereco: 'Rua do Bosque, 310', bairro: 'Santo Amaro', cidade: 'São Paulo', adminEmail: 'admin.sul@barberclub.test', ativo: true }
 ];
@@ -35,23 +35,17 @@ async function executar() {
   for (const unidade of unidades) {
     salvas.push(await Barbearia.findOneAndUpdate(
       { nome: unidade.nome },
-      { $set: unidade },
-      { upsert: true, returnDocument: 'after', runValidators: true }
+      { $setOnInsert: { ...unidade, createdAt: new Date(), updatedAt: new Date() } },
+      { upsert: true, returnDocument: 'after', runValidators: true, timestamps: false }
     ));
-  }
-
-  const existentes = await Barbeiro.find().sort({ createdAt: 1 }).limit(2);
-  for (const profissional of existentes) {
-    profissional.barbearia = salvas[0]._id;
-    await profissional.save();
   }
 
   for (let indice = 0; indice < novosPorUnidade.length; indice += 1) {
     for (const profissional of novosPorUnidade[indice]) {
       await Barbeiro.findOneAndUpdate(
         { email: profissional.email },
-        { $set: { ...profissional, barbearia: salvas[indice]._id, ativo: true } },
-        { upsert: true, returnDocument: 'after', runValidators: true }
+        { $setOnInsert: { ...profissional, barbearia: salvas[indice]._id, ativo: true, createdAt: new Date(), updatedAt: new Date() } },
+        { upsert: true, returnDocument: 'after', runValidators: true, timestamps: false }
       );
     }
   }

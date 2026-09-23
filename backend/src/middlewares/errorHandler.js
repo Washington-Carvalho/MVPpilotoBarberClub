@@ -10,6 +10,10 @@ export function tratarErros(erro, req, res, next) {
     return res.status(400).json({ mensagem: 'Dados inválidos.', erros });
   }
 
+  if (erro.code === 11000) {
+    return res.status(409).json({ mensagem: 'Já existe um cadastro com estes dados únicos.' });
+  }
+
   if (erro instanceof SyntaxError && erro.status === 400 && 'body' in erro) {
     return res.status(400).json({ mensagem: 'O corpo da requisição contém JSON inválido.' });
   }
