@@ -2,7 +2,7 @@ import {
   areaCliente,
   atualizarCliente,
 } from "../controllers/clientePortalController.js";
-import { catalogo } from "../controllers/catalogoController.js";
+import { catalogo, profissionaisDaUnidade } from "../controllers/catalogoController.js";
 import { Router } from "express";
 import { permitir } from "../middlewares/autenticacao.js";
 import {
@@ -15,6 +15,7 @@ import {
 } from "../controllers/portalController.js";
 const r = Router();
 r.get("/catalogo", permitir("cliente"), catalogo);
+r.get("/catalogo/:barbearia/barbeiros", permitir("cliente"), profissionaisDaUnidade);
 r.get("/cliente", permitir("cliente"), areaCliente);
 r.put("/cliente/perfil", permitir("cliente"), atualizarCliente);
 r.post("/cliente/favorito", permitir("cliente"), favorito);

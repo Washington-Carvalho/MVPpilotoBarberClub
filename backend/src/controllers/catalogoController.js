@@ -1,5 +1,6 @@
 import { Barbearia } from '../models/Barbearia.js';
 import { Barbeiro } from '../models/Barbeiro.js';
+import { unidadeAtiva } from '../services/contextoAgendamento.js';
 
 const campos = ['_id', 'nome', 'descricao', 'telefone', 'endereco', 'numero', 'complemento', 'bairro', 'cidade', 'estado', 'cep', 'latitude', 'longitude', 'horarioAbertura', 'horarioFechamento', 'diasFuncionamento', 'timezone'];
 
@@ -16,4 +17,16 @@ export async function catalogo(req, res, next) {
       quantidadeBarbeiros: mapa.get(String(u._id)) ?? 0
     })) });
   } catch (erro) { next(erro); }
+}
+
+export async function profissionaisDaUnidade(req, res, next) {
+  try {
+    const unidade = await unidadeAtiva(req.params.barbearia);
+    const profissionais = await Barbeiro.find({ barbearia: unidade._id, ativo: true })
+      .select('_id nome especialidades barbearia').sort({ nome: 1, _id: 1 });
+    res.json(profissionais.map(p => ({ _id: p._id, nome: p.nome, especialidades: p.especialidades, barbearia: p.barbearia })));
+  } catch (erro) {
+    if (erro.contextoAgendamento) return res.status(erro.status).json({ mensagem: erro.message });
+    next(erro);
+  }
 }
