@@ -36,3 +36,15 @@
   .shop-card .shop-info { padding: 20px; }
   .shop-card h3 { font-size: 1.5rem; }
 }
+
+.booking-steps { list-style: none; margin: 0; padding: 0; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.booking-steps li { padding: 14px 10px; font-size: .8rem; color: #686a6b; text-align: center; }
+.booking-steps li[aria-current="step"] { color: #735222; font-weight: 800; border-bottom: 3px solid #b47a25; background: #fcfaf5; }
+.booking .booking-fields { display: grid; gap: 18px; min-width: 0; }
+.booking-legend { font-weight: 700; margin-bottom: 18px; }
+.booking select:disabled, .booking input:disabled { background: #f4f2ef; color: #777; cursor: not-allowed; }
+.booking-error { background: #fae9e7; color: #8a3028; padding: 14px; }
+.booking-error button { margin-top: 10px; }
+.review address { font-style: normal; line-height: 1.5; overflow-wrap: anywhere; }
+.slots input:focus-visible + span { outline: 2px solid #735222; outline-offset: 2px; }
+@media(max-width:650px) { .booking-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } .booking form { padding: 20px; } .booking .actions { flex-wrap: wrap; } }

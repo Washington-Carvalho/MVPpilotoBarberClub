@@ -6,13 +6,12 @@ import { catalogo, profissionaisDaUnidade } from "../controllers/catalogoControl
 import { Router } from "express";
 import { permitir } from "../middlewares/autenticacao.js";
 import {
-  agendar,
   areaBarbeiro,
   cancelarCliente,
   favorito,
-  horarios,
   statusBarbeiro,
 } from "../controllers/portalController.js";
+import { agendar, horarios } from '../controllers/agendamentoPortalController.js';
 const r = Router();
 r.get("/catalogo", permitir("cliente"), catalogo);
 r.get("/catalogo/:barbearia/barbeiros", permitir("cliente"), profissionaisDaUnidade);

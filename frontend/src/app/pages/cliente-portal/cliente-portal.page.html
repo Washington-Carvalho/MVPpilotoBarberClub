@@ -63,72 +63,46 @@
       </section>
     }
     @if (aba() === 'agendar') {
-      <section class="booking">
-        <div class="steps">
-          <b [class.on]="passo() >= 1">1 Serviço</b><b [class.on]="passo() >= 2">2 Profissional</b
-          ><b [class.on]="passo() >= 3">3 Data</b><b [class.on]="passo() >= 4">4 Horário</b>
-        </div>
+      <section class="booking" aria-label="Novo agendamento">
+        <ol class="steps booking-steps" aria-label="Etapas do agendamento">
+          <li [attr.aria-current]="passo() === 1 ? 'step' : null">1 Barbearia</li>
+          <li [attr.aria-current]="passo() === 2 ? 'step' : null">2 Serviço</li>
+          <li [attr.aria-current]="passo() === 3 ? 'step' : null">3 Profissional</li>
+          <li [attr.aria-current]="passo() === 4 ? 'step' : null">4 Data</li>
+          <li [attr.aria-current]="passo() === 5 ? 'step' : null">5 Horário</li>
+          <li [attr.aria-current]="passo() === 6 ? 'step' : null">6 Confirmação</li>
+        </ol>
         <form [formGroup]="form" (ngSubmit)="confirmar()">
-          <label
-            >Serviço<select formControlName="servico" (change)="passo.set(2); horarios.set([])">
-              <option value="">Selecione</option>
-              @for (s of d.servicos; track s._id) {
-                <option [value]="s._id">
-                  {{ s.nome }} · {{ s.preco | currency: 'BRL' }} · {{ s.duracao }} min
-                </option>
-              }
-            </select></label
-          ><label
-            >Profissional<select
-              formControlName="barbeiro"
-              (change)="passo.set(3); horarios.set([])"
-            >
-              <option value="">Selecione</option>
-              @for (b of d.barbeiros; track b._id) {
-                <option [value]="b._id">{{ b.nome }}</option>
-              }
-            </select></label
-          ><label
-            >Data<input type="date" formControlName="data" (change)="buscarHorarios()"
-          /></label>
-          @if (horarios().length) {
-            <fieldset>
-              <legend>Horários disponíveis</legend>
-              <div class="slots">
-                @for (h of horarios(); track h) {
-                  <label
-                    ><input type="radio" formControlName="dataHora" [value]="h" /><span>{{
-                      h | date: 'HH:mm'
-                    }}</span></label
-                  >
-                }
-              </div>
-            </fieldset>
-          } @else if (form.controls.data.value) {
-            <p class="empty">Nenhum horário disponível para esta seleção.</p>
-          }
-          <label
-            >Observação para o profissional<textarea
-              formControlName="observacoes"
-              maxlength="500"
-              rows="3"
-              placeholder="Opcional"
-            ></textarea>
-          </label>
-          @if (servicoSelecionado(); as s) {
-            <div class="review">
-              <strong>Resumo</strong
-              ><span>{{ s.nome }} · {{ s.duracao }} min · {{ s.preco | currency: 'BRL' }}</span
-              ><span>{{ barbeiroSelecionado()?.nome || 'Escolha o profissional' }}</span
-              ><small>{{ d.politicaCancelamento }}</small>
+          @if (carregandoCatalogo()) { <p role="status">Carregando barbearias…</p> }
+          @else if (erroCatalogo()) { <div class="booking-error" role="alert"><p>{{erroCatalogo()}}</p><button type="button" class="secondary" (click)="carregarCatalogo()">Tentar novamente</button></div> }
+          @else if (!unidades().length) { <p class="empty" role="status">Nenhuma barbearia disponível.</p> }
+          @if (erroUnidade()) { <p class="booking-error" role="alert">{{erroUnidade()}}</p> }
+          <fieldset class="booking-fields" [disabled]="salvando()">
+            <legend class="booking-legend">Escolha onde e quando ser atendido</legend>
+            <label for="agendar-unidade">Barbearia<select id="agendar-unidade" formControlName="barbearia"><option value="">Selecione uma barbearia</option>@for (u of unidades(); track u._id) {<option [value]="u._id">{{u.nome}} · {{u.bairro}}, {{u.cidade}}</option>}</select></label>
+            <label for="agendar-servico">Serviço<select id="agendar-servico" formControlName="servico"><option value="">Selecione um serviço</option>@for (s of d.servicos; track s._id) {<option [value]="s._id">{{s.nome}} · {{s.preco | currency:'BRL'}} · {{s.duracao}} min</option>}</select></label>
+            @if (unidadeSelecionada() && !d.servicos.length) {<p role="status">Nenhum serviço disponível.</p>}
+            @if (carregandoProfissionais()) { <p role="status">Carregando profissionais…</p> }
+            @else if (erroProfissionais()) { <div class="booking-error" role="alert"><p>{{erroProfissionais()}}</p><button class="secondary" type="button" (click)="carregarProfissionais()">Tentar novamente</button></div> }
+            @else if (unidadeSelecionada() && !profissionais().length) { <p role="status">Nenhum profissional disponível nesta unidade.</p> }
+            <label for="agendar-profissional">Profissional<select id="agendar-profissional" formControlName="barbeiro"><option value="">Selecione um profissional</option>@for (b of profissionais(); track b._id) {<option [value]="b._id">{{b.nome}}</option>}</select></label>
+            <label for="agendar-data">Data<input id="agendar-data" type="date" formControlName="data"></label>
+            @if (carregandoHorarios()) { <p role="status">Carregando horários…</p> }
+            @else if (erroHorarios()) { <div class="booking-error" role="alert"><p>{{erroHorarios()}}</p><button type="button" class="secondary" (click)="buscarHorarios()">Consultar novamente</button></div> }
+            @else if (horarios().length) {
+              <fieldset><legend>Horários disponíveis</legend><div class="slots">@for (h of horarios(); track h) {<label><input type="radio" formControlName="dataHora" [value]="h"><span>{{h | date:'HH:mm'}}</span></label>}</div></fieldset>
+            } @else if (consultouHorarios()) { <p class="empty" role="status">Nenhum horário disponível para esta data.</p> }
+            <label for="agendar-observacao">Observação para o profissional<textarea id="agendar-observacao" formControlName="observacoes" maxlength="500" rows="3" placeholder="Opcional"></textarea></label>
+          </fieldset>
+          @if (unidadeSelecionada(); as u) {
+            <div class="review" aria-label="Resumo do agendamento"><strong>Resumo do agendamento</strong><span>{{u.nome}}</span><address>{{formatarEndereco(u)}}</address>
+              @if (servicoSelecionado(); as s) {<span>{{s.nome}} · {{s.duracao}} min · {{s.preco | currency:'BRL'}}</span>}
+              <span>{{barbeiroSelecionado()?.nome || 'Selecione o profissional'}}</span>
+              <span>{{form.controls.dataHora.value ? (form.controls.dataHora.value | date:'dd/MM/yyyy, HH:mm') : 'Selecione a data e o horário'}}</span>
+              <small>{{d.politicaCancelamento}}</small>
             </div>
           }
-          <div class="actions">
-            <button type="button" class="secondary" (click)="navegar('inicio')">Voltar</button
-            ><button class="primary" [disabled]="form.invalid || salvando()">
-              {{ salvando() ? 'Confirmando…' : 'Confirmar agendamento' }}
-            </button>
-          </div>
+          <div class="actions"><button type="button" class="secondary" (click)="navegar('inicio')" [disabled]="salvando()">Voltar</button><button class="primary" [disabled]="!podeConfirmar()">{{salvando() ? 'Confirmando…' : 'Confirmar agendamento'}}</button></div>
         </form>
       </section>
     }

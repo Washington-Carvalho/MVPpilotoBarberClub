@@ -1,10 +1,9 @@
 import { Cliente } from '../models/Cliente.js';
 import { Agendamento } from '../models/Agendamento.js';
-import { Barbeiro } from '../models/Barbeiro.js';
 import { Servico } from '../models/Servico.js';
 import { validarPerfil, perfilPublicoProprio } from '../services/perfilCliente.js';
 
-const popular = [{ path: 'cliente', select: 'nome telefone' }, { path: 'barbeiro', select: 'nome especialidades' }, { path: 'servico', select: 'nome preco duracao' }];
+const popular = [{ path: 'cliente', select: 'nome telefone' }, { path: 'barbeiro', select: 'nome especialidades' }, { path: 'servico', select: 'nome preco duracao' }, { path: 'barbearia', select: 'nome endereco numero bairro cidade estado' }];
 const filtroSessao = req => ({ email: req.usuario.email, ativo: true });
 
 export async function areaCliente(req, res, next) {
@@ -19,7 +18,7 @@ export async function areaCliente(req, res, next) {
     const [agendamentos, servicos, barbeiros] = await Promise.all([
       consultaAgenda,
       visao === 'agendar' ? Servico.find({ ativo: true }) : [],
-      visao === 'agendar' ? Barbeiro.find({ ativo: true }).select('nome especialidades') : []
+      [] // Profissionais são consultados por unidade no catálogo, nunca globalmente.
     ]);
     res.json({ cliente: perfilPublicoProprio(cliente), agendamentos, servicos, barbeiros,
       politicaCancelamento: 'Cancelamentos são permitidos até 2 horas antes do atendimento.' });

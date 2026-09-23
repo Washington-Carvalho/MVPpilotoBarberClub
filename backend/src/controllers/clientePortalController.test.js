@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Cliente } from '../models/Cliente.js';
 import { Agendamento } from '../models/Agendamento.js';
+import { Barbeiro } from '../models/Barbeiro.js';
+import { Servico } from '../models/Servico.js';
 import { areaCliente, atualizarCliente } from './clientePortalController.js';
 import { validarPerfil } from '../services/perfilCliente.js';
 
@@ -109,4 +111,12 @@ test('Home consulta somente o próximo agendamento ativo', async t => {
   const res = resposta();
   await areaCliente({ usuario, query: { visao: 'inicio' } }, res, erro => { throw erro; });
   assert.equal(res.codigo, 200);
+});
+
+test('aba Agendar mantém serviços globais sem carregar profissionais globalmente', async t => {
+  t.mock.method(Cliente, 'findOne', () => ({ select: async () => cadastro() }));
+  t.mock.method(Servico, 'find', async filtro => { assert.deepEqual(filtro, { ativo: true }); return []; });
+  const profissionais = t.mock.method(Barbeiro, 'find', () => { throw new Error('Consulta global proibida.'); });
+  await areaCliente({ usuario, query: { visao: 'agendar' } }, resposta(), erro => { throw erro; });
+  assert.equal(profissionais.mock.callCount(), 0);
 });

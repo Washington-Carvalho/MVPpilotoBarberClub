@@ -9,7 +9,7 @@ import { Agendamento } from '../../models/agendamento.model';
 import { BarbeariaPublica } from '../../models/catalogo.model';
 import { enderecoVazio } from '../../models/endereco.model';
 import { AuthService } from '../../services/auth.service';
-import { AbaCliente, AreaCliente, PortalService } from '../../services/portal.service';
+import { AbaCliente, AreaCliente, PortalService, ProfissionalCatalogo } from '../../services/portal.service';
 import { ConfirmacaoService } from '../../services/confirmacao.service';
 import { coordenadasValidas, enderecoBarbearia, pesquisarBarbearias, resumoExpediente } from '../../utils/localizacao';
 
@@ -17,6 +17,18 @@ import { coordenadasValidas, enderecoBarbearia, pesquisarBarbearias, resumoExped
 export class ClientePortalPage implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private requisicao?: Subscription;
+  private requisicaoProfissionais?: Subscription;
+  private requisicaoHorarios?: Subscription;
+  private unidadeDaUrl = '';
+  readonly unidadeAtual = signal('');
+  readonly unidadeSelecionada = computed(() => this.unidades().find(u => u._id === this.unidadeAtual()));
+  readonly profissionais = signal<ProfissionalCatalogo[]>([]);
+  readonly carregandoProfissionais = signal(false);
+  readonly erroProfissionais = signal('');
+  readonly erroUnidade = signal('');
+  readonly carregandoHorarios = signal(false);
+  readonly consultouHorarios = signal(false);
+  readonly erroHorarios = signal('');
   readonly dados = signal<AreaCliente | null>(null);
   readonly aba = signal<AbaCliente>('inicio');
   readonly carregando = signal(true);
@@ -42,7 +54,14 @@ export class ClientePortalPage implements OnInit {
   readonly historico = computed(() => this.dados()?.agendamentos.filter(x => new Date(x.dataHora) <= new Date() || ['concluido', 'cancelado'].includes(x.status)) ?? []);
 
   constructor(fb: FormBuilder, private api: PortalService, private confirmacao: ConfirmacaoService, readonly auth: AuthService, private router: Router, private route: ActivatedRoute) {
-    this.form = fb.nonNullable.group({ servico: ['', Validators.required], barbeiro: ['', Validators.required], data: ['', Validators.required], dataHora: ['', Validators.required], observacoes: ['', Validators.maxLength(500)] });
+    this.form = fb.nonNullable.group({
+      barbearia: ['', Validators.required],
+      servico: [{ value: '', disabled: true }, Validators.required],
+      barbeiro: [{ value: '', disabled: true }, Validators.required],
+      data: [{ value: '', disabled: true }, Validators.required],
+      dataHora: [{ value: '', disabled: true }, Validators.required],
+      observacoes: ['', Validators.maxLength(500)]
+    });
     this.perfilForm = fb.nonNullable.group({
       nome: ['', [Validators.required, Validators.maxLength(100)]], telefone: ['', [Validators.required, Validators.maxLength(20)]],
       endereco: fb.nonNullable.group({
@@ -53,24 +72,45 @@ export class ClientePortalPage implements OnInit {
         longitude: fb.control<number | null>(null, [Validators.min(-180), Validators.max(180)])
       })
     });
-    this.destroyRef.onDestroy(() => this.requisicao?.unsubscribe());
+    this.destroyRef.onDestroy(() => { this.requisicao?.unsubscribe(); this.requisicaoProfissionais?.unsubscribe(); this.requisicaoHorarios?.unsubscribe(); });
+    this.form.controls.barbearia.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(id => {
+      this.aplicarUnidade(id);
+      void this.router.navigate([], { relativeTo: this.route, queryParams: { aba: 'agendar', barbearia: id || null }, queryParamsHandling: 'merge' });
+    });
+    this.form.controls.servico.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      this.form.patchValue({ barbeiro: '', data: '' }, { emitEvent: false });
+      this.invalidarHorarios(); this.atualizarControles();
+    });
+    this.form.controls.barbeiro.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      this.form.controls.data.setValue('', { emitEvent: false });
+      this.invalidarHorarios(); this.atualizarControles();
+    });
+    this.form.controls.data.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.buscarHorarios());
+    this.form.controls.dataHora.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.atualizarControles());
   }
 
   ngOnInit(): void {
     this.route.queryParamMap.pipe(
-      map(params => { const valor = params.get('aba'); return (['inicio', 'agenda', 'agendar', 'perfil'].includes(valor ?? '') ? valor : 'inicio') as AbaCliente; }),
-      distinctUntilChanged(), takeUntilDestroyed(this.destroyRef)
-    ).subscribe(aba => {
+      map(params => {
+        const valor = params.get('aba');
+        const aba = (['inicio', 'agenda', 'agendar', 'perfil'].includes(valor ?? '') ? valor : 'inicio') as AbaCliente;
+        return { aba, unidade: aba === 'agendar' ? (params.get('barbearia') ?? '').toLowerCase() : '' };
+      }),
+      distinctUntilChanged((a, b) => a.aba === b.aba && a.unidade === b.unidade), takeUntilDestroyed(this.destroyRef)
+    ).subscribe(({ aba, unidade }) => {
+      const mudouAba = aba !== this.aba() || !this.dados();
       this.aba.set(aba);
-      this.carregar();
-      if (aba === 'inicio' && !this.catalogoCarregado) this.carregarCatalogo();
+      this.unidadeDaUrl = unidade;
+      if (mudouAba) this.carregar();
+      if ((aba === 'inicio' || aba === 'agendar') && !this.catalogoCarregado) this.carregarCatalogo();
+      if (aba === 'agendar' && this.catalogoCarregado) this.aplicarUnidade(unidade);
+      if (aba !== 'agendar') { this.requisicaoProfissionais?.unsubscribe(); this.invalidarHorarios(); this.unidadeAtual.set(''); this.profissionais.set([]); }
     });
   }
 
   navegar(aba: AbaCliente): void {
-    void this.router.navigate([], { relativeTo: this.route, queryParams: { aba }, queryParamsHandling: 'merge' });
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { aba, barbearia: aba === 'agendar' ? this.unidadeAtual() || null : null }, queryParamsHandling: 'merge' });
   }
-
   carregar(): void {
     this.requisicao?.unsubscribe();
     this.carregando.set(true);
@@ -78,6 +118,8 @@ export class ClientePortalPage implements OnInit {
     this.requisicao = this.api.cliente(this.aba()).pipe(finalize(() => this.carregando.set(false))).subscribe({
       next: d => {
         this.dados.set(d);
+        if (this.aba() === 'agendar' && !d.servicos.some(servico => servico._id === this.form.controls.servico.value)) this.form.controls.servico.setValue('', { emitEvent: false });
+        this.atualizarControles();
         this.perfilForm.reset({ nome: d.cliente.nome, telefone: d.cliente.telefone, endereco: { ...enderecoVazio(), ...d.cliente.endereco } });
       },
       error: (e: unknown) => { this.dados.set(null); this.erro.set(this.mensagemErro(e, 'Não foi possível carregar sua área.')); }
@@ -89,7 +131,10 @@ export class ClientePortalPage implements OnInit {
     this.carregandoCatalogo.set(true);
     this.erroCatalogo.set('');
     this.api.catalogo().pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.carregandoCatalogo.set(false))).subscribe({
-      next: resultado => { this.unidades.set(resultado.barbearias); this.catalogoCarregado = true; },
+      next: resultado => {
+        this.unidades.set(resultado.barbearias); this.catalogoCarregado = true;
+        if (this.aba() === 'agendar') this.aplicarUnidade(this.unidadeDaUrl);
+      },
       error: (e: unknown) => this.erroCatalogo.set(this.mensagemErro(e, 'Não foi possível carregar as barbearias.'))
     });
   }
@@ -105,19 +150,84 @@ export class ClientePortalPage implements OnInit {
   }
 
   abrirAgendamento(a?: Agendamento): void {
-    this.form.reset({ servico: a?.servico._id ?? '', barbeiro: a?.barbeiro._id ?? '', data: '', dataHora: '', observacoes: '' });
-    this.horarios.set([]); this.passo.set(1); this.navegar('agendar');
+    this.form.reset({ barbearia: '', servico: a?.servico._id ?? '', barbeiro: '', data: '', dataHora: '', observacoes: '' }, { emitEvent: false });
+    this.unidadeAtual.set(''); this.invalidarHorarios(); this.atualizarControles();
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { aba: 'agendar', barbearia: a?.barbearia?._id ?? null }, queryParamsHandling: 'merge' });
   }
+
+  aplicarUnidade(id: string): void {
+    const unidade = /^[a-f0-9]{24}$/i.test(id) ? this.unidades().find(u => u._id === id.toLowerCase()) : undefined;
+    if (id && !unidade) {
+      this.erroUnidade.set('Barbearia não encontrada ou indisponível. Selecione outra unidade.');
+      void this.router.navigate([], { relativeTo: this.route, queryParams: { barbearia: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    }
+    const novoId = unidade?._id ?? '';
+    if (novoId && novoId === this.unidadeAtual()) return;
+    this.requisicaoProfissionais?.unsubscribe();
+    this.unidadeAtual.set(novoId);
+    this.form.patchValue({ barbearia: novoId, barbeiro: '', data: '' }, { emitEvent: false });
+    this.profissionais.set([]); this.erroProfissionais.set('');
+    this.invalidarHorarios();
+    if (unidade) this.erroUnidade.set('');
+    this.atualizarControles();
+    if (unidade) this.carregarProfissionais();
+  }
+
+  carregarProfissionais(): void {
+    const unidade = this.unidadeAtual();
+    if (!unidade) return;
+    this.requisicaoProfissionais?.unsubscribe();
+    this.profissionais.set([]);
+    this.form.patchValue({ barbeiro: '', data: '' }, { emitEvent: false });
+    this.invalidarHorarios(); this.erroProfissionais.set(''); this.carregandoProfissionais.set(true); this.atualizarControles();
+    this.requisicaoProfissionais = this.api.profissionais(unidade).pipe(finalize(() => this.carregandoProfissionais.set(false))).subscribe({
+      next: profissionais => { this.profissionais.set(profissionais); this.atualizarControles(); },
+      error: (e: unknown) => { this.erroProfissionais.set(this.mensagemErro(e, 'Não foi possível carregar os profissionais.')); this.atualizarControles(); }
+    });
+  }
+
+  private invalidarHorarios(): void {
+    this.requisicaoHorarios?.unsubscribe();
+    this.horarios.set([]); this.form.controls.dataHora.setValue('', { emitEvent: false });
+    this.consultouHorarios.set(false); this.erroHorarios.set(''); this.carregandoHorarios.set(false);
+  }
+
+  atualizarControles(): void {
+    const unidade = !!this.unidadeSelecionada();
+    const servico = unidade && !!this.servicoSelecionado();
+    const barbeiro = servico && !!this.barbeiroSelecionado();
+    const controles = this.form.controls;
+    for (const [controle, habilitado] of [
+      [controles.servico, unidade], [controles.barbeiro, servico && this.profissionais().length > 0],
+      [controles.data, barbeiro], [controles.dataHora, barbeiro && this.horarios().length > 0]
+    ] as const) {
+      if (habilitado) controle.enable({ emitEvent: false }); else controle.disable({ emitEvent: false });
+    }
+    this.passo.set(!unidade ? 1 : !servico ? 2 : !barbeiro ? 3 : !controles.data.value ? 4 : !controles.dataHora.value ? 5 : 6);
+  }
+
   buscarHorarios(): void {
-    const { barbeiro, servico, data } = this.form.getRawValue();
-    if (!barbeiro || !servico || !data) return;
-    this.api.horarios(barbeiro, servico, data).subscribe({ next: x => { this.horarios.set(x); this.form.controls.dataHora.setValue(''); this.passo.set(4); }, error: (e: unknown) => this.erro.set(this.mensagemErro(e, 'Não foi possível consultar os horários.')) });
+    this.invalidarHorarios(); this.atualizarControles();
+    const { barbearia, barbeiro, servico, data } = this.form.getRawValue();
+    if (!this.unidadeSelecionada() || !this.barbeiroSelecionado() || !servico || !data) return;
+    this.carregandoHorarios.set(true);
+    this.requisicaoHorarios = this.api.horarios(barbearia, barbeiro, servico, data).pipe(finalize(() => this.carregandoHorarios.set(false))).subscribe({
+      next: x => { this.horarios.set(x); this.consultouHorarios.set(true); this.atualizarControles(); },
+      error: (e: unknown) => this.erroHorarios.set(this.mensagemErro(e, 'Não foi possível consultar os horários.'))
+    });
   }
+
+  podeConfirmar(): boolean {
+    return this.form.valid && !!this.unidadeSelecionada() && !!this.servicoSelecionado() && !!this.barbeiroSelecionado()
+      && !!this.form.controls.data.value && this.horarios().includes(this.form.controls.dataHora.value)
+      && !this.carregandoHorarios() && !this.carregandoProfissionais() && !this.salvando();
+  }
+
   confirmar(): void {
-    if (this.form.invalid || this.salvando()) return;
+    if (!this.podeConfirmar()) return;
     this.salvando.set(true);
     const v = this.form.getRawValue();
-    this.api.agendar({ barbeiro: v.barbeiro, servico: v.servico, dataHora: v.dataHora, observacoes: v.observacoes }).pipe(finalize(() => this.salvando.set(false))).subscribe({
+    this.api.agendar({ barbearia: v.barbearia, barbeiro: v.barbeiro, servico: v.servico, dataHora: v.dataHora, observacoes: v.observacoes }).pipe(finalize(() => this.salvando.set(false))).subscribe({
       next: () => { this.sucesso.set('Agendamento confirmado.'); this.navegar('agenda'); },
       error: (e: unknown) => this.erro.set(this.mensagemErro(e, 'Não foi possível agendar.'))
     });
@@ -145,7 +255,7 @@ export class ClientePortalPage implements OnInit {
     });
   }
   servicoSelecionado() { return this.dados()?.servicos.find(x => x._id === this.form.controls.servico.value); }
-  barbeiroSelecionado() { return this.dados()?.barbeiros.find(x => x._id === this.form.controls.barbeiro.value); }
+  barbeiroSelecionado() { return this.profissionais().find(x => x._id === this.form.controls.barbeiro.value && x.barbearia === this.unidadeAtual()); }
   private mensagemErro(e: unknown, fallback: string): string {
     if (e instanceof HttpErrorResponse) {
       const corpo: unknown = e.error;

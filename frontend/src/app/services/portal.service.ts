@@ -11,6 +11,7 @@ export type AbaCliente = 'inicio' | 'perfil' | 'agenda' | 'agendar';
 export type ClientePerfil = Pick<Cliente, '_id' | 'nome' | 'telefone' | 'email'> & { favorita: boolean; endereco?: Partial<Endereco> };
 export interface AreaCliente { cliente: ClientePerfil; politicaCancelamento: string; servicos: Servico[]; barbeiros: Barbeiro[]; agendamentos: Agendamento[]; }
 export interface AreaBarbeiro { barbeiro: Barbeiro; agendamentos: Agendamento[]; }
+export interface ProfissionalCatalogo { _id: string; nome: string; especialidades: string; barbearia: string; }
 
 @Injectable({ providedIn: 'root' })
 export class PortalService {
@@ -18,12 +19,13 @@ export class PortalService {
   constructor(private http: HttpClient) {}
   cliente(visao: AbaCliente = 'inicio') { return this.http.get<AreaCliente>(`${this.url}/cliente`, { params: { visao } }); }
   catalogo() { return this.http.get<{ barbearias: BarbeariaPublica[] }>(`${this.url}/catalogo`); }
+  profissionais(barbearia: string) { return this.http.get<ProfissionalCatalogo[]>(`${this.url}/catalogo/${encodeURIComponent(barbearia)}/barbeiros`); }
   atualizarPerfil(d: { nome: string; telefone: string; endereco: Endereco }) { return this.http.put<ClientePerfil>(`${this.url}/cliente/perfil`, d); }
   favorito() { return this.http.post<{ favorita: boolean }>(`${this.url}/cliente/favorito`, {}); }
-  horarios(barbeiro: string, servico: string, data: string) {
-    return this.http.get<string[]>(`${this.url}/cliente/horarios`, { params: new HttpParams().set('barbeiro', barbeiro).set('servico', servico).set('data', data) });
+  horarios(barbearia: string, barbeiro: string, servico: string, data: string) {
+    return this.http.get<string[]>(`${this.url}/cliente/horarios`, { params: new HttpParams().set('barbearia', barbearia).set('barbeiro', barbeiro).set('servico', servico).set('data', data) });
   }
-  agendar(d: { barbeiro: string; servico: string; dataHora: string; observacoes: string }) { return this.http.post<Agendamento>(`${this.url}/cliente/agendamentos`, d); }
+  agendar(d: { barbearia: string; barbeiro: string; servico: string; dataHora: string; observacoes: string }) { return this.http.post<Agendamento>(`${this.url}/cliente/agendamentos`, d); }
   cancelar(id: string) { return this.http.patch(`${this.url}/cliente/agendamentos/${id}/cancelar`, {}); }
   barbeiro() { return this.http.get<AreaBarbeiro>(`${this.url}/barbeiro`); }
   alterarStatus(id: string, status: string) { return this.http.patch<Agendamento>(`${this.url}/barbeiro/agendamentos/${id}/status`, { status }); }

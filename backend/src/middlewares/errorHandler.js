@@ -4,6 +4,9 @@ export function rotaNaoEncontrada(req, res) {
 
 export function tratarErros(erro, req, res, next) {
   if (res.headersSent) return next(erro);
+  if (erro.contextoAgendamento && [400, 403, 404].includes(erro.status)) {
+    return res.status(erro.status).json({ mensagem: erro.message });
+  }
 
   if (erro.name === 'ValidationError') {
     const erros = Object.values(erro.errors).map((item) => item.message);
