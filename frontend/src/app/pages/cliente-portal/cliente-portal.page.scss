@@ -49,5 +49,7 @@
 .booking-error { background: #fae9e7; color: #8a3028; padding: 14px; }
 .booking-error button { margin-top: 10px; }
 .review address { font-style: normal; line-height: 1.5; overflow-wrap: anywhere; }
+.slots label { position: relative; }
+.booking .slots input { inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; cursor: pointer; }
 .slots input:focus-visible + span { outline: 2px solid #735222; outline-offset: 2px; }
 @media(max-width:650px) { .booking-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } .booking form { padding: 20px; } .booking .actions { flex-wrap: wrap; } }

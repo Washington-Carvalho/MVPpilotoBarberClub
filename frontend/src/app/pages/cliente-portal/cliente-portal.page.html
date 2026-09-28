@@ -93,7 +93,7 @@
             @if (carregandoHorarios()) { <p role="status">Carregando horários…</p> }
             @else if (erroHorarios()) { <div class="booking-error" role="alert"><p>{{erroHorarios()}}</p><button type="button" class="secondary" (click)="buscarHorarios()">Consultar novamente</button></div> }
             @else if (horarios().length) {
-              <fieldset><legend>Horários disponíveis</legend><div class="slots">@for (h of horarios(); track h) {<label><input type="radio" formControlName="dataHora" [value]="h"><span>{{h | date:'HH:mm'}}</span></label>}</div></fieldset>
+              <fieldset><legend>Horários disponíveis</legend><div class="slots">@for (h of horarios(); track h) {<label><input type="radio" name="dataHora" formControlName="dataHora" [value]="h"><span>{{h | date:'HH:mm'}}</span></label>}</div></fieldset>
             } @else if (consultouHorarios()) { <p class="empty" role="status">Nenhum horário disponível para esta data.</p> }
             <label for="agendar-observacao">Observação para o profissional<textarea id="agendar-observacao" formControlName="observacoes" maxlength="500" rows="3" placeholder="Opcional"></textarea></label>
           </fieldset>

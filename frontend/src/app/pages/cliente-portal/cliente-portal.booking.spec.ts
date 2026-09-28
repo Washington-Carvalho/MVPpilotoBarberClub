@@ -126,6 +126,25 @@ describe('Agendamento multiunidade', () => {
     page.confirmar();
     expect(api.agendar).toHaveBeenCalledWith({ barbearia: a, barbeiro: profissional(a)._id, servico: s, dataHora: horario, observacoes: '' });
   });
+  it('horários adjacentes pertencem ao mesmo grupo e confirmam exatamente a opção clicada', async () => {
+    const opcoes = [horario, '2099-05-11T13:30:00.000Z', '2099-05-11T14:00:00.000Z'];
+    api.horarios.mockReturnValue(of(opcoes));
+    const { page, harness, elemento } = await abrir(a);
+    completar(page); harness.detectChanges();
+    const radios = [...elemento.querySelectorAll<HTMLInputElement>('.slots input[type="radio"]')];
+    expect(radios).toHaveLength(3);
+    for (const indice of [0, 1, 2, 1, 0]) {
+      const radio = radios[indice];
+      expect(radio.name).toBe('dataHora');
+      expect(radio.labels).toHaveLength(1);
+      expect(radio.labels![0].querySelectorAll('input')).toHaveLength(1);
+      radio.labels![0].click(); harness.detectChanges();
+      expect(page.form.controls.dataHora.value).toBe(opcoes[indice]);
+      expect(radios.filter(item => item.checked)).toEqual([radio]);
+    }
+    page.confirmar();
+    expect(api.agendar.mock.calls[0][0].dataHora).toBe(opcoes[0]);
+  });
   it('respostas de profissionais da unidade anterior são descartadas', async () => {
     const antigo = new Subject<ProfissionalCatalogo[]>();
     api.profissionais.mockImplementation((id: string) => id === a ? antigo : of([profissional(b)]));
