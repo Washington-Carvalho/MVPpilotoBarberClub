@@ -8,6 +8,7 @@ import { Barbearia } from '../models/Barbearia.js';
 import { Barbeiro } from '../models/Barbeiro.js';
 import { Agendamento } from '../models/Agendamento.js';
 import { Servico } from '../models/Servico.js';
+import { TravaAgenda } from '../models/TravaAgenda.js';
 
 // Credenciais efêmeras de teste: não lê .env e não conecta ao MongoDB.
 const senha = randomBytes(24).toString('hex');
@@ -25,6 +26,8 @@ function consulta(valor) {
 }
 
 test('regressão HTTP autenticada com persistência isolada', async t => {
+  t.mock.method(TravaAgenda, 'create', async () => ({}));
+  t.mock.method(TravaAgenda, 'deleteOne', async () => ({}));
   const unidade = new Barbearia({ _id: new mongoose.Types.ObjectId(), nome: 'Unidade de teste', endereco: 'Rua de teste', adminEmail: process.env.ADMIN_EMAIL });
   const profissional = { _id: new mongoose.Types.ObjectId(), nome: 'Profissional', email: process.env.BARBEIRO_EMAIL, barbearia: unidade._id, ativo: true };
   const cliente = new Cliente({ _id: new mongoose.Types.ObjectId(), nome: 'Cliente', telefone: '11999999999', email: process.env.CLIENTE_EMAIL, ativo: true });

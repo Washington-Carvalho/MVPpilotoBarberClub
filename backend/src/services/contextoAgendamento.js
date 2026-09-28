@@ -13,7 +13,7 @@ export function validarIdContexto(id, campo) {
 
 export async function unidadeAtiva(id) {
   validarIdContexto(id, 'a barbearia');
-  const unidade = await Barbearia.findOne({ _id: id, ativo: true }).select('_id');
+  const unidade = await Barbearia.findOne({ _id: id, ativo: true }).select('_id horarioAbertura horarioFechamento diasFuncionamento timezone');
   if (!unidade) throw erroContexto(404, 'Barbearia não encontrada ou inativa.');
   return unidade;
 }

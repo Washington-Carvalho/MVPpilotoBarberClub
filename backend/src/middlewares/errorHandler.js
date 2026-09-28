@@ -4,7 +4,7 @@ export function rotaNaoEncontrada(req, res) {
 
 export function tratarErros(erro, req, res, next) {
   if (res.headersSent) return next(erro);
-  if (erro.contextoAgendamento && [400, 403, 404].includes(erro.status)) {
+  if (erro.contextoAgendamento && [400, 403, 404, 409, 422, 503].includes(erro.status)) {
     return res.status(erro.status).json({ mensagem: erro.message });
   }
 

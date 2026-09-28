@@ -1,67 +1,48 @@
-import mongoose from 'mongoose';
-import { Agendamento } from '../models/Agendamento.js';
 import { Cliente } from '../models/Cliente.js';
 import { Servico } from '../models/Servico.js';
-import { contextoAgendamento, validarIdContexto } from '../services/contextoAgendamento.js';
-import { liberarIntervalo, reservarIntervalo, validarDisponibilidade } from '../services/disponibilidadeAgenda.js';
-
-const popular = [
-  { path: 'cliente', select: 'nome telefone' }, { path: 'barbeiro', select: 'nome especialidades' },
-  { path: 'servico', select: 'nome preco duracao' }, { path: 'barbearia', select: 'nome endereco numero bairro cidade estado' }
-];
+import { contextoAgendamento, erroContexto, unidadeAtiva, validarIdContexto } from '../services/contextoAgendamento.js';
+import { consultarOcupados, conflitoDoIntervalo } from '../services/disponibilidadeAgenda.js';
+import { gerarHorarios } from '../services/tempoAgenda.js';
+import { agendamentoAutorizado, popularAgenda, salvarAgendamento, validarRemarcavel } from '../services/operacoesAgenda.js';
 
 function responderErro(erro, res, next) {
   if (erro.contextoAgendamento) return res.status(erro.status).json({ mensagem: erro.message });
   next(erro);
 }
-
+async function clienteDaSessao(req) {
+  const cliente = await Cliente.findOne({ email: req.usuario.email, ativo: true });
+  if (!cliente) throw erroContexto(404, 'Perfil de cliente não encontrado.');
+  return cliente;
+}
+function validarEntrada(body, remarcacao) {
+  const permitidos = ['barbearia', 'barbeiro', 'servico', 'dataHora', 'observacoes', ...(remarcacao ? ['versao'] : [])];
+  if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).some(c => !permitidos.includes(c))) throw erroContexto(400, 'Envie somente os campos permitidos do agendamento.');
+  validarIdContexto(body.servico, 'o serviço');
+  if (typeof body.dataHora !== 'string' || !/T.*(Z|[+-]\d{2}:\d{2})$/.test(body.dataHora) || !Number.isFinite(Date.parse(body.dataHora)) || (body.observacoes !== undefined && (typeof body.observacoes !== 'string' || body.observacoes.trim().length > 500))) throw erroContexto(400, 'Data ou observações inválidas. Informe data e hora com fuso.');
+}
 export async function horarios(req, res, next) {
   try {
-    const { barbearia, barbeiro, servico, data } = req.query;
+    const { barbearia, barbeiro, servico, data, agendamento } = req.query;
     validarIdContexto(servico, 'o serviço');
-    if (typeof data !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(data)) return res.status(400).json({ mensagem: 'Informe uma data válida.' });
     const contexto = await contextoAgendamento({ barbearia, barbeiro, usuario: req.usuario });
+    const unidade = await unidadeAtiva(String(contexto.barbearia));
+    const cliente = await clienteDaSessao(req);
+    if (agendamento) validarRemarcavel(await agendamentoAutorizado(agendamento, req.usuario, cliente._id));
     const s = await Servico.findOne({ _id: servico, ativo: true });
-    if (!s) return res.status(400).json({ mensagem: 'Serviço não encontrado ou inativo.' });
-    // Mantém a regra de horários existente. Expediente/timezone serão unificados na etapa 5.
-    const inicioDia = new Date(`${data}T00:00:00`), fimDia = new Date(`${data}T23:59:59`);
-    if (Number.isNaN(inicioDia.getTime())) return res.status(400).json({ mensagem: 'Informe uma data válida.' });
-    const ocupados = await Agendamento.find({ barbeiro: contexto.barbeiro, dataHora: { $gte: inicioDia, $lte: fimDia }, status: { $ne: 'cancelado' } }).populate('servico', 'duracao');
-    const lista = [];
-    for (let min = 9 * 60; min + s.duracao <= 18 * 60; min += 30) {
-      const inicio = new Date(`${data}T00:00:00`);
-      inicio.setMinutes(min);
-      const fim = inicio.getTime() + s.duracao * 60000;
-      if (inicio.getTime() < Date.now() + 3600000) continue;
-      if (!ocupados.some(x => inicio.getTime() < new Date(x.dataHora).getTime() + (x.servico?.duracao || 0) * 60000 && fim > new Date(x.dataHora).getTime())) lista.push(inicio.toISOString());
-    }
-    res.json(lista);
+    if (!s) throw erroContexto(400, 'Serviço não encontrado ou inativo.');
+    const candidatos = gerarHorarios(unidade, data, s.duracao);
+    if (!candidatos.length) return res.json([]);
+    const existentes = await consultarOcupados({ barbeiro: contexto.barbeiro, cliente: cliente._id, inicio: candidatos[0], fim: Date.parse(candidatos.at(-1)) + s.duracao * 60000, ignorarId: agendamento });
+    res.json(candidatos.filter(dataHora => !conflitoDoIntervalo(existentes, { barbeiro: contexto.barbeiro, cliente: cliente._id, dataHora, duracao: s.duracao })));
   } catch (erro) { responderErro(erro, res, next); }
 }
-
-export async function agendar(req, res, next) {
+async function salvar(req, res, next, remarcacao) {
   try {
-    const body = req.body;
-    if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).some(c => !['barbearia', 'barbeiro', 'servico', 'dataHora', 'observacoes'].includes(c))) {
-      return res.status(400).json({ mensagem: 'Envie somente os campos permitidos do agendamento.' });
-    }
-    const { barbearia, barbeiro, servico, dataHora, observacoes = '' } = body;
-    validarIdContexto(servico, 'o serviço');
-    if (typeof dataHora !== 'string' || !dataHora.trim() || Number.isNaN(Date.parse(dataHora)) || typeof observacoes !== 'string' || observacoes.trim().length > 500) {
-      return res.status(400).json({ mensagem: 'Data ou observações inválidas.' });
-    }
-    const cliente = await Cliente.findOne({ email: req.usuario.email, ativo: true });
-    if (!cliente) return res.status(404).json({ mensagem: 'Perfil de cliente não encontrado.' });
-    const contexto = await contextoAgendamento({ barbearia, barbeiro, usuario: req.usuario });
-    const s = await Servico.findOne({ _id: servico, ativo: true });
-    if (!s) return res.status(400).json({ mensagem: 'Serviço não encontrado ou inativo.' });
-    const disponibilidade = await validarDisponibilidade({ barbeiro: contexto.barbeiro, servico, dataHora });
-    if (disponibilidade.erro) return res.status(409).json({ mensagem: disponibilidade.erro });
-    const id = new mongoose.Types.ObjectId();
-    await reservarIntervalo({ agendamento: id, barbeiro: contexto.barbeiro, dataHora, duracao: s.duracao });
-    try {
-      const item = await Agendamento.create({ _id: id, cliente: cliente._id, ...contexto, servico, dataHora: new Date(dataHora), status: 'agendado', observacoes: observacoes.trim(), historico: [{ status: 'agendado', autor: req.usuario.email }] });
-      res.status(201).json(await item.populate(popular));
-    } catch (erro) { await liberarIntervalo(id); throw erro; }
+    validarEntrada(req.body, remarcacao);
+    const cliente = await clienteDaSessao(req);
+    const item = await salvarAgendamento({ usuario: req.usuario, cliente: cliente._id, body: req.body, id: remarcacao ? req.params.id : undefined });
+    res.status(remarcacao ? 200 : 201).json(await item.populate(popularAgenda));
   } catch (erro) { responderErro(erro, res, next); }
 }
+export const agendar = (req, res, next) => salvar(req, res, next, false);
+export const remarcar = (req, res, next) => salvar(req, res, next, true);

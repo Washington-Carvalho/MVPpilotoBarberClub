@@ -7,9 +7,18 @@ const agendamentoSchema = new mongoose.Schema({
   barbeiro: { type: mongoose.Schema.Types.ObjectId, ref: 'Barbeiro', required: [true, 'O barbeiro é obrigatório.'] },
   servico: { type: mongoose.Schema.Types.ObjectId, ref: 'Servico', required: [true, 'O serviço é obrigatório.'] },
   dataHora: { type: Date, required: [true, 'A data e hora são obrigatórias.'] },
+  fimHora: { type: Date, default: null },
+  duracaoMinutos: { type: Number, min: 1, default: null },
+  precoRegistrado: { type: Number, min: 0, default: null },
+  timezone: { type: String, default: null },
+  operacaoAgenda: { type: String, select: false },
   status: { type: String, enum: ['agendado', 'confirmado', 'concluido', 'cancelado'], default: 'agendado' },
   observacoes: { type: String, trim: true, maxlength: 500, default: '' },
-  historico: [{ status: String, autor: String, data: { type: Date, default: Date.now } }]
+  historico: [{ status: String, autor: String, acao: String, dataAnterior: Date, barbeariaAnterior: mongoose.Schema.Types.ObjectId, barbeiroAnterior: mongoose.Schema.Types.ObjectId, servicoAnterior: mongoose.Schema.Types.ObjectId, data: { type: Date, default: Date.now } }]
 }, { timestamps: true, versionKey: false });
+
+agendamentoSchema.index({ cliente: 1, status: 1, dataHora: -1 });
+agendamentoSchema.index({ barbeiro: 1, status: 1, dataHora: 1 });
+agendamentoSchema.set('toJSON', { transform: (_documento, retorno) => { delete retorno.operacaoAgenda; return retorno; } });
 
 export const Agendamento = mongoose.model('Agendamento', agendamentoSchema);

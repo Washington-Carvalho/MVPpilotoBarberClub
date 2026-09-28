@@ -61,6 +61,7 @@ export function validarExpediente(unidade, dataHora, duracao, agora = Date.now()
 }
 
 export function gerarHorarios(unidade, data, duracao, agora = Date.now()) {
+  if (!Number.isInteger(duracao) || duracao < 1 || duracao > 1440) throw erroContexto(400, 'A duração do serviço não é compatível com o expediente.');
   const expediente = expedienteDaData(unidade, data);
   const minutos = hora => Number(hora.slice(0, 2)) * 60 + Number(hora.slice(3));
   const horarios = [];

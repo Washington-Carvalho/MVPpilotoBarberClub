@@ -11,7 +11,7 @@ import {
   favorito,
   statusBarbeiro,
 } from "../controllers/portalController.js";
-import { agendar, horarios } from '../controllers/agendamentoPortalController.js';
+import { agendar, horarios, remarcar } from '../controllers/agendamentoPortalController.js';
 const r = Router();
 r.get("/catalogo", permitir("cliente"), catalogo);
 r.get("/catalogo/:barbearia/barbeiros", permitir("cliente"), profissionaisDaUnidade);
@@ -20,6 +20,7 @@ r.put("/cliente/perfil", permitir("cliente"), atualizarCliente);
 r.post("/cliente/favorito", permitir("cliente"), favorito);
 r.get("/cliente/horarios", permitir("cliente"), horarios);
 r.post("/cliente/agendamentos", permitir("cliente"), agendar);
+r.put('/cliente/agendamentos/:id/remarcar', permitir('cliente'), remarcar);
 r.patch(
   "/cliente/agendamentos/:id/cancelar",
   permitir("cliente"),

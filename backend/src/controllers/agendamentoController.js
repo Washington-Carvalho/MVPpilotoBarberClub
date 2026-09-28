@@ -1,14 +1,13 @@
 import mongoose from "mongoose";
-import { contextoAgendamento } from "../services/contextoAgendamento.js";
+import { agendamentoAutorizado, mudarStatus, salvarAgendamento } from '../services/operacoesAgenda.js';
+import { comTravaAgenda } from '../services/travaAgenda.js';
+import { erroContexto } from '../services/contextoAgendamento.js';
+
 import { Agendamento } from "../models/Agendamento.js";
 import { Cliente } from "../models/Cliente.js";
 import { Barbeiro } from "../models/Barbeiro.js";
 import { Servico } from "../models/Servico.js";
-import {
-  liberarIntervalo,
-  reservarIntervalo,
-  validarDisponibilidade,
-} from "../services/disponibilidadeAgenda.js";
+import { liberarIntervalo } from '../services/disponibilidadeAgenda.js';
 
 const campos = [
   "cliente",
@@ -100,108 +99,36 @@ export async function buscarPorId(req, res, next) {
 export async function criar(req, res, next) {
   try {
     const erros = await validar(req.body);
-    let disponibilidade;
-    if (!erros.length) {
-      disponibilidade = await validarDisponibilidade({
-        barbeiro: req.body.barbeiro,
-        servico: req.body.servico,
-        dataHora: req.body.dataHora,
-      });
-      if (disponibilidade.erro) erros.push(disponibilidade.erro);
-    }
-    if (erros.length)
-      return res.status(400).json({ mensagem: "Dados inválidos.", erros });
-    const contexto = await contextoAgendamento({
-      barbeiro: req.body.barbeiro,
-      usuario: req.usuario,
-    });
-    const id = new mongoose.Types.ObjectId();
-    await reservarIntervalo({
-      agendamento: id,
-      barbeiro: req.body.barbeiro,
-      dataHora: req.body.dataHora,
-      duracao: disponibilidade.duracao,
-    });
-    try {
-      const item = await Agendamento.create({
-        _id: id,
-        ...dados(req.body),
-        ...contexto,
-      });
-      res.status(201).json(await item.populate(popular));
-    } catch (e) {
-      await liberarIntervalo(id);
-      throw e;
-    }
-  } catch (e) {
-    next(e);
-  }
+    if (erros.length) return res.status(400).json({ mensagem: 'Dados inválidos.', erros });
+    const item = await salvarAgendamento({ usuario: req.usuario, cliente: req.body.cliente, body: dados(req.body) });
+    res.status(201).json(await item.populate(popular));
+  } catch (e) { next(e); }
 }
 export async function atualizar(req, res, next) {
   try {
     const erros = await validar(req.body, true);
-    if (!Object.keys(req.body ?? {}).length)
-      erros.push("Informe ao menos um campo.");
-    const atual = await Agendamento.findById(req.params.id);
-    if (!atual)
-      return res.status(404).json({ mensagem: "Agendamento não encontrado." });
-    const combinado = {
-      barbeiro: req.body.barbeiro ?? atual.barbeiro,
-      servico: req.body.servico ?? atual.servico,
-      dataHora: req.body.dataHora ?? atual.dataHora,
-      status: req.body.status ?? atual.status,
-    };
-    let disponibilidade;
-    if (!erros.length && combinado.status !== "cancelado") {
-      disponibilidade = await validarDisponibilidade({
-        ...combinado,
-        ignorarId: req.params.id,
-      });
-      if (disponibilidade.erro) erros.push(disponibilidade.erro);
-    }
-    if (erros.length)
-      return res.status(400).json({ mensagem: "Dados inválidos.", erros });
-    let contexto = {};
-    if (
-      ("barbeiro" in req.body &&
-        String(combinado.barbeiro) !== String(atual.barbeiro)) ||
-      (combinado.status !== "cancelado" &&
-        ("barbeiro" in req.body ||
-          "dataHora" in req.body ||
-          "servico" in req.body))
-    ) {
-      contexto = await contextoAgendamento({
-        barbearia: atual.barbearia ? String(atual.barbearia) : undefined,
-        barbeiro: String(combinado.barbeiro),
-        usuario: req.usuario,
-      });
-    }
-    if (combinado.status !== "cancelado")
-      await reservarIntervalo({
-        agendamento: atual._id,
-        barbeiro: combinado.barbeiro,
-        dataHora: combinado.dataHora,
-        duracao: disponibilidade.duracao,
-      });
-    const item = await Agendamento.findByIdAndUpdate(
-      req.params.id,
-      { ...dados(req.body), ...contexto },
-      { returnDocument: "after", runValidators: true },
-    ).populate(popular);
-    if (combinado.status === "cancelado") await liberarIntervalo(atual._id);
-    res.status(200).json(item);
-  } catch (e) {
-    next(e);
-  }
+    if (!Object.keys(req.body ?? {}).length) erros.push('Informe ao menos um campo.');
+    if (erros.length) return res.status(400).json({ mensagem: 'Dados inválidos.', erros });
+    const camposAgenda = ['cliente', 'barbeiro', 'servico', 'dataHora'];
+    let item;
+    if (camposAgenda.some(c => c in req.body)) {
+      // Fonte e destino autorizados; a gravação revalida a fonte sob a trava.
+      const atual = await agendamentoAutorizado(req.params.id, req.usuario);
+      const body = { cliente: String(atual.cliente), barbeiro: String(atual.barbeiro), servico: String(atual.servico), dataHora: atual.dataHora, ...dados(req.body), barbearia: atual.barbearia ? String(atual.barbearia) : undefined };
+      body.versao = new Date(atual.updatedAt).toISOString();
+      item = await salvarAgendamento({ usuario: req.usuario, cliente: body.cliente, body, id: req.params.id });
+    } else item = await mudarStatus({ usuario: req.usuario, id: req.params.id, ...dados(req.body) });
+    res.json(await item.populate(popular));
+  } catch (e) { next(e); }
 }
 export async function excluir(req, res, next) {
   try {
-    const item = await Agendamento.findByIdAndDelete(req.params.id);
-    if (!item)
-      return res.status(404).json({ mensagem: "Agendamento não encontrado." });
-    await liberarIntervalo(item._id);
-    res.status(200).json({ mensagem: "Agendamento excluído com sucesso." });
-  } catch (e) {
-    next(e);
-  }
+    await comTravaAgenda(async () => {
+      const atual = await agendamentoAutorizado(req.params.id, req.usuario);
+      const resultado = await Agendamento.deleteOne({ _id: atual._id, updatedAt: atual.updatedAt ?? { $exists: false } });
+      if (!resultado.deletedCount) throw erroContexto(409, 'O agendamento foi alterado. Recarregue a agenda.');
+      await liberarIntervalo(atual._id);
+    });
+    res.json({ mensagem: 'Agendamento excluído com sucesso.' });
+  } catch (e) { next(e); }
 }

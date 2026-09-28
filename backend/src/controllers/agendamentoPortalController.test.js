@@ -9,6 +9,7 @@ import { Barbearia } from '../models/Barbearia.js';
 import { Servico } from '../models/Servico.js';
 import { Agendamento } from '../models/Agendamento.js';
 import { ReservaAgenda } from '../models/ReservaAgenda.js';
+import { TravaAgenda } from '../models/TravaAgenda.js';
 
 const ids = Object.fromEntries(['cliente', 'barbeiro', 'barbearia', 'servico'].map(campo => [campo, new mongoose.Types.ObjectId()]));
 const usuario = { perfil: 'cliente', email: 'proprio@example.test' };
@@ -17,6 +18,9 @@ const resposta = () => ({ codigo: 200, corpo: null, status(codigo) { this.codigo
 const falhar = erro => { throw erro; };
 
 function simular(t, { unidadeAtiva = true, profissionalAtivo = true, conflito = false, falhaGravacao = false } = {}) {
+  t.mock.method(TravaAgenda, 'create', async () => ({}));
+  t.mock.method(TravaAgenda, 'deleteOne', async () => ({}));
+  t.mock.method(Agendamento, 'findById', () => ({ select: async () => null }));
   t.mock.method(Cliente, 'findOne', async filtro => {
     assert.deepEqual(filtro, { email: usuario.email, ativo: true });
     return { _id: ids.cliente };
@@ -86,7 +90,7 @@ test('falha na gravação mantém compensação das reservas existentes', async 
   assert.equal(recebido.message, 'Falha simulada de persistência');
   const ultima = liberar.mock.calls.at(-1).arguments[0];
   assert.ok(ultima.agendamento);
-  assert.equal(Object.keys(ultima).length, 1);
+  assert.ok(ultima.operacao); // Compensa somente as novas reservas desta tentativa.
 });
 
 test('consulta de horários valida o contexto e mantém a lista existente', async t => {
@@ -121,7 +125,10 @@ test('cadastro administrativo legado deriva e grava a unidade do profissional', 
 test('alteração administrativa não troca profissional por outra unidade mesmo ao cancelar', async t => {
   simular(t);
   t.mock.method(Barbeiro, 'exists', async () => ({ _id: ids.barbeiro }));
-  t.mock.method(Agendamento, 'findById', async () => ({ _id: new mongoose.Types.ObjectId(), barbeiro: new mongoose.Types.ObjectId(), barbearia: new mongoose.Types.ObjectId(), status: 'agendado' }));
+  const original = { _id: new mongoose.Types.ObjectId(), cliente: ids.cliente, servico: ids.servico, dataHora: body().dataHora, updatedAt: new Date(), barbeiro: new mongoose.Types.ObjectId(), barbearia: new mongoose.Types.ObjectId(), status: 'agendado' };
+  t.mock.method(Agendamento, 'findById', async () => original);
+  t.mock.method(Barbearia, 'exists', async () => ({ _id: ids.barbearia }));
+  t.mock.method(Cliente, 'exists', async () => ({ _id: ids.cliente }));
   const atualizarBanco = t.mock.method(Agendamento, 'findByIdAndUpdate', () => { throw new Error('Não deve alterar'); });
   let erro;
   await atualizar({ params: { id: String(new mongoose.Types.ObjectId()) }, usuario: { perfil: 'admin', email: 'gestor@example.test' }, body: { barbeiro: String(ids.barbeiro), status: 'cancelado' } }, resposta(), e => { erro = e; });
