@@ -18,3 +18,5 @@ A [documentação da etapa 2](docs/etapa-2.md) explica o cadastro de barbearias,
 A [documentação da etapa 3](docs/etapa-3.md) descreve o endereço opcional do cliente, o catálogo real, a pesquisa, a priorização por localização e as verificações automatizadas e com MongoDB real.
 
 A [documentação da etapa 4](docs/etapa-4.md) explica o agendamento multiunidade, a pré-seleção pelos cards, a validação de profissionais, a compatibilidade dos agendamentos antigos e a correção acessível da seleção de horários, com testes e limites para a etapa 5.
+
+A [documentação da etapa 5](docs/etapa-5.md) detalha expediente/timezone, conflitos do cliente e profissional, concorrência e recuperação explícita da trava, remarcação segura, histórico paginado, compatibilidade e testes.
