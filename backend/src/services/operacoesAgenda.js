@@ -70,6 +70,9 @@ export async function persistirReserva(dados, atual, usuario) {
     if (!erro.contextoAgendamento && erro.name !== 'ValidationError') {
       try { item = await Agendamento.findById(id).select('+operacaoAgenda'); }
       catch { erro.manterTrava = true; throw erro; }
+      // Uma leitura sem o marcador não prova que uma escrita com resposta
+      // perdida não chegará depois. Compensa, mas mantém a exclusão global.
+      if (item?.operacaoAgenda !== operacaoAgenda) erro.manterTrava = true;
     }
     if (item?.operacaoAgenda !== operacaoAgenda) {
       if (reserva) await reserva.desfazer();

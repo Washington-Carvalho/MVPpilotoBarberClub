@@ -48,14 +48,14 @@ test('remarcação em conflito preserva documento e reservas originais', async t
   assert.equal(f.agendas.get(String(original._id)).dataHora.toISOString(), original.dataHora.toISOString());
   assert.equal(f.reservas.length, 60);
 });
-test('falha na escrita da remarcação desfaz só as reservas novas', async t => {
+test('falha de escrita sem confirmação preserva intervalo anterior e mantém trava para inspeção', async t => {
   const f = simularAgenda(t), original = await salvar(f);
   f.config.falharEscrita = true;
   await assert.rejects(() => salvar(f, { ...f.body('2099-05-11T14:00:00Z'), versao: original.updatedAt.toISOString() }, String(original._id)));
   assert.equal(f.agendas.get(String(original._id)).dataHora.toISOString(), original.dataHora.toISOString());
   assert.equal(f.reservas.length, 30);
   assert.ok(f.reservas.every(x => x.minuto.getTime() < Date.parse('2099-05-11T13:30:00Z')));
-  assert.equal(f.travas.size, 0);
+  assert.equal(f.travas.size, 1);
 });
 test('resposta de escrita perdida reconhece marcador e finaliza sem desfazer reserva confirmada', async t => {
   const f = simularAgenda(t); f.config.falharDepoisDeGravar = true;

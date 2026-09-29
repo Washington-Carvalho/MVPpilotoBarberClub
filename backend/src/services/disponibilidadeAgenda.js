@@ -43,7 +43,7 @@ export async function validarDisponibilidade({ barbeiro, cliente, servico, dataH
   return { erro: conflitoDoIntervalo(existentes, { barbeiro, cliente, dataHora, duracao: cadastroServico.duracao }), duracao: cadastroServico.duracao };
 }
 
-function minutosDoIntervalo(dataHora, duracao) {
+export function minutosDoIntervalo(dataHora, duracao) {
   const inicio = new Date(dataHora).getTime();
   const primeiro = Math.floor(inicio / 60000) * 60000;
   const fim = inicio + duracao * 60000;
