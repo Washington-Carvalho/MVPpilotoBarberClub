@@ -46,3 +46,10 @@ async function salvar(req, res, next, remarcacao) {
 }
 export const agendar = (req, res, next) => salvar(req, res, next, false);
 export const remarcar = (req, res, next) => salvar(req, res, next, true);
+export async function detalheAgendamento(req, res, next) {
+  try {
+    const cliente = await clienteDaSessao(req);
+    const item = await agendamentoAutorizado(req.params.id, req.usuario, cliente._id);
+    res.json(await item.populate(popularAgenda));
+  } catch (erro) { responderErro(erro, res, next); }
+}

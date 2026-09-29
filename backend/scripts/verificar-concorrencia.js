@@ -16,6 +16,8 @@ import { Barbearia } from '../src/models/Barbearia.js';
 import { Barbeiro } from '../src/models/Barbeiro.js';
 import { Servico } from '../src/models/Servico.js';
 import { salvarAgendamento, mudarStatus } from '../src/services/operacoesAgenda.js';
+import { recuperarAgenda } from '../src/services/recuperarAgenda.js';
+import { historicoCliente } from '../src/controllers/historicoClienteController.js';
 
 const raizTemporaria = await realpath(tmpdir());
 const diretorio = await mkdtemp(path.join(raizTemporaria, 'barberclub-agenda-test-'));
@@ -35,7 +37,7 @@ try {
   });
   await mongoose.connect(`mongodb://127.0.0.1:${porta}/barberclub_agenda_test`, { serverSelectionTimeoutMS: 5000 });
   await Promise.all([Agendamento, ReservaAgenda, TravaAgenda, Cliente, Barbearia, Barbeiro, Servico].map(model => model.init()));
-  const clientes = await Cliente.create([{ nome: 'Teste A', telefone: '00000000000' }, { nome: 'Teste B', telefone: '00000000000' }]);
+  const clientes = await Cliente.create([{ nome: 'Teste A', telefone: '00000000000', email: 'a@example.test' }, { nome: 'Teste B', telefone: '00000000000', email: 'b@example.test' }]);
   const unidades = await Barbearia.create(['A', 'B'].map(nome => ({ nome, endereco: 'Rua de teste', bairro: 'Teste', cidade: 'Teste', adminEmail: 'gestor@example.test', diasFuncionamento: [0, 1, 2, 3, 4, 5, 6] })));
   const profissionais = await Barbeiro.create(unidades.map((u, i) => ({ nome: `Teste ${i}`, barbearia: u._id })));
   const servico = await Servico.create({ nome: 'Corte de teste', duracao: 30, preco: 35 });
@@ -60,7 +62,27 @@ try {
   const concorrenciaCliente = await Promise.allSettled([salvar(dono, body(0, '15:00')), salvar(dono, body(1, '15:00'))]);
   assert.equal(concorrenciaCliente.filter(x => x.status === 'fulfilled').length, 1);
   assert.equal(await TravaAgenda.countDocuments(), 0);
-  console.log(JSON.stringify({ ambiente: 'MongoDB temporário isolado', concorrenciaProfissional: 'aprovada', concorrenciaCliente: 'aprovada', remarcacao: 'aprovada', falhaPreservaOriginal: 'aprovada', cancelamentoLibera: 'aprovado', bancoDoProjeto: 'não acessado' }));
+  // Simula queda após reservar o novo intervalo, antes da gravação.
+  const antes = await Agendamento.find().lean();
+  await ReservaAgenda.create({ barbeiro: profissionais[0]._id, minuto: new Date('2099-05-11T17:00:00Z'), agendamento: new mongoose.Types.ObjectId(), operacao: 'interrompida' });
+  await TravaAgenda.create({ _id: 'agenda', operacao: 'interrompida' });
+  await recuperarAgenda({ operacao: 'interrompida', confirmarEscritoresParados: true });
+  assert.deepEqual(await Agendamento.find().lean(), antes);
+  assert.equal(await ReservaAgenda.countDocuments(), 30);
+  assert.equal(await TravaAgenda.countDocuments(), 0);
+  // Histórico real paginado, incluindo legado sem unidade, sem vazar outro cliente.
+  await Agendamento.create([1, 2, 3].map(dia => ({ cliente: dono._id, barbeiro: profissionais[0]._id, servico: servico._id, dataHora: new Date(`2020-01-0${dia}T13:00:00Z`), status: 'concluido' })));
+  const alheio = clientes.find(c => String(c._id) !== String(dono._id));
+  await Agendamento.create({ cliente: alheio._id, barbeiro: profissionais[0]._id, servico: servico._id, dataHora: new Date('2020-01-04T13:00:00Z'), status: 'concluido' });
+  const paginas = [];
+  for (const pagina of [1, 2]) {
+    await historicoCliente({ usuario: { email: dono.email }, query: { pagina: String(pagina), limite: '2', cliente: String(alheio._id) } }, { json: r => paginas.push(r) }, e => { throw e; });
+  }
+  assert.equal(paginas[0].temProxima, true); assert.equal(paginas[1].temProxima, false);
+  assert.equal(paginas.flatMap(p => p.itens).length, 4); // Inclui cancelado futuro.
+  assert.equal(paginas[1].itens[0].barbearia, null);
+  assert.ok(paginas.flatMap(p => p.itens).every(item => !item.cliente));
+  console.log(JSON.stringify({ ambiente: 'MongoDB temporário isolado', concorrenciaProfissional: 'aprovada', concorrenciaCliente: 'aprovada', remarcacao: 'aprovada', falhaPreservaOriginal: 'aprovada', recuperacaoTrava: 'aprovada', historicoPaginado: 'aprovado', cancelamentoLibera: 'aprovado', bancoDoProjeto: 'não acessado' }));
 } catch (erro) {
   console.log(JSON.stringify({ integracaoIsolada: 'falhou', tipo: erro.name }));
   process.exitCode = 1;

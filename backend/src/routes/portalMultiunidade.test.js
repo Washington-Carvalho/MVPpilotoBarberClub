@@ -21,7 +21,7 @@ const { default: app } = await import('../app.js');
 
 function consulta(valor) {
   const query = { then: (resolve, reject) => Promise.resolve(valor).then(resolve, reject) };
-  for (const metodo of ['select', 'populate', 'sort', 'limit']) query[metodo] = () => query;
+  for (const metodo of ['select', 'populate', 'sort', 'skip', 'limit']) query[metodo] = () => query;
   return query;
 }
 
@@ -84,6 +84,20 @@ test('regressão HTTP autenticada com persistência isolada', async t => {
     assert.equal((await chamar(path, 'cliente')).status, 200);
     assert.equal((await chamar('/portal/catalogo/principal/barbeiros', 'cliente')).status, 400);
     assert.equal((await chamar('/barbearias', 'cliente')).status, 403);
+  });
+  await t.test('histórico e detalhe exigem sessão cliente; ID alheio não expõe atendimento', async () => {
+    const path = '/portal/cliente/historico';
+    assert.equal((await chamar(path)).status, 401);
+    assert.equal((await chamar(path, 'barbeiro')).status, 403);
+    assert.equal((await chamar(path, 'admin')).status, 403);
+    const res = await chamar(`${path}?cliente=outro&pagina=1&limite=2`, 'cliente');
+    assert.equal(res.status, 200); assert.equal((await res.json()).temProxima, false);
+    const id = new mongoose.Types.ObjectId();
+    t.mock.method(Agendamento, 'findById', async () => ({ _id: id, cliente: new mongoose.Types.ObjectId() }));
+    assert.equal((await chamar(`/portal/cliente/agendamentos/${id}`)).status, 401);
+    assert.equal((await chamar(`/portal/cliente/agendamentos/${id}`, 'cliente')).status, 404);
+    const remarcacao = await fetch(`${base}/portal/cliente/agendamentos/${id}/remarcar`, { method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tokens.cliente}` }, body: JSON.stringify({ barbearia: String(unidade._id), barbeiro: String(profissional._id), servico: String(new mongoose.Types.ObjectId()), dataHora: '2099-05-11T13:00:00Z', versao: new Date().toISOString() }) });
+    assert.equal(remarcacao.status, 404); assert.equal(gravar.mock.callCount(), 0);
   });
   await t.test('requisição direta com unidade alheia é recusada antes de gravar', async () => {
     const res = await chamar('/portal/cliente/agendamentos', 'cliente', { barbearia: String(new mongoose.Types.ObjectId()), barbeiro: String(profissional._id), servico: String(new mongoose.Types.ObjectId()), dataHora: '2099-05-11T13:00:00.000Z' });
