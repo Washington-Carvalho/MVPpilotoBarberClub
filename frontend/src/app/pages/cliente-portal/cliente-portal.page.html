@@ -21,10 +21,10 @@
             aba() === 'inicio'
               ? 'Encontre seu próximo horário.'
               : aba() === 'agendar'
-                ? 'Novo agendamento'
+                ? (remarcando() ? 'Remarcar agendamento' : 'Novo agendamento')
                 : aba() === 'agenda'
                   ? 'Meus agendamentos'
-                  : 'Meu perfil'
+                  : aba() === 'historico' ? 'Histórico' : 'Meu perfil'
           }}
         </h1>
       </div>
@@ -35,7 +35,7 @@
       }
     </header>
     @if (aba() === 'inicio') {
-      <section class="next"><span>PRÓXIMO AGENDAMENTO</span>@if(proximos()[0]; as p) {<strong>{{p.dataHora | date:'dd/MM, HH:mm'}} · {{p.servico.nome}}</strong><small>com {{p.barbeiro.nome}}</small>} @else {<strong>Nenhum horário marcado</strong><small>Escolha um serviço para começar.</small>}</section>
+      <section class="next"><span>PRÓXIMO AGENDAMENTO</span>@if(proximos()[0]; as p) {<strong>{{p.dataHora | dataUnidade:(p.timezone || p.barbearia?.timezone)}} · {{p.servico?.nome || 'Serviço não disponível'}}</strong><small>com {{p.barbeiro?.nome || 'Profissional não disponível'}}</small>} @else {<strong>Nenhum horário marcado</strong><small>Escolha um serviço para começar.</small>}</section>
       <section class="catalogue" aria-labelledby="catalogue-title">
         <h2 id="catalogue-title">Barbearias</h2>
         <div class="shop-search"><label for="busca-unidades">Pesquisar por nome, cidade ou bairro</label><div><input id="busca-unidades" type="search" #pesquisa [value]="busca()" (input)="busca.set(pesquisa.value)" placeholder="Ex.: Centro, São Paulo…" maxlength="150">@if(busca()) {<button type="button" class="secondary" (click)="busca.set('')">Limpar pesquisa</button>}</div></div>
@@ -66,7 +66,10 @@
       </section>
     }
     @if (aba() === 'agendar') {
-      <section class="booking" aria-label="Novo agendamento">
+      <section class="booking" [attr.aria-label]="remarcando() ? 'Remarcar agendamento' : 'Novo agendamento'">
+        @if (carregandoRemarcacao()) {<p class="empty" role="status">Carregando agendamento…</p>}
+        @if (erroRemarcacao()) {<p class="booking-error" role="alert">{{erroRemarcacao()}}</p>}
+        @if (remarcando(); as atual) {<p class="reschedule-notice">Remarcando {{atual.servico?.nome || 'atendimento'}} de {{atual.dataHora | dataUnidade:(atual.timezone || atual.barbearia?.timezone)}}. A reserva anterior é mantida até a confirmação. Remarcações são permitidas até duas horas antes do atendimento.</p>}
         <ol class="steps booking-steps" aria-label="Etapas do agendamento">
           <li [attr.aria-current]="passo() === 1 ? 'step' : null">1 Barbearia</li>
           <li [attr.aria-current]="passo() === 2 ? 'step' : null">2 Serviço</li>
@@ -93,7 +96,7 @@
             @if (carregandoHorarios()) { <p role="status">Carregando horários…</p> }
             @else if (erroHorarios()) { <div class="booking-error" role="alert"><p>{{erroHorarios()}}</p><button type="button" class="secondary" (click)="buscarHorarios()">Consultar novamente</button></div> }
             @else if (horarios().length) {
-              <fieldset><legend>Horários disponíveis</legend><div class="slots">@for (h of horarios(); track h) {<label><input type="radio" name="dataHora" formControlName="dataHora" [value]="h"><span>{{h | date:'HH:mm'}}</span></label>}</div></fieldset>
+              <fieldset><legend>Horários disponíveis</legend><div class="slots">@for (h of horarios(); track h) {<label><input type="radio" name="dataHora" formControlName="dataHora" [value]="h"><span>{{h | dataUnidade:unidadeSelecionada()?.timezone:'hora'}}</span></label>}</div></fieldset>
             } @else if (consultouHorarios()) { <p class="empty" role="status">Nenhum horário disponível para esta data.</p> }
             <label for="agendar-observacao">Observação para o profissional<textarea id="agendar-observacao" formControlName="observacoes" maxlength="500" rows="3" placeholder="Opcional"></textarea></label>
           </fieldset>
@@ -101,46 +104,39 @@
             <div class="review" aria-label="Resumo do agendamento"><strong>Resumo do agendamento</strong><span>{{u.nome}}</span><address>{{formatarEndereco(u)}}</address>
               @if (servicoSelecionado(); as s) {<span>{{s.nome}} · {{s.duracao}} min · {{s.preco | currency:'BRL'}}</span>}
               <span>{{barbeiroSelecionado()?.nome || 'Selecione o profissional'}}</span>
-              <span>{{form.controls.dataHora.value ? (form.controls.dataHora.value | date:'dd/MM/yyyy, HH:mm') : 'Selecione a data e o horário'}}</span>
-              <small>{{d.politicaCancelamento}}</small>
+              <span>{{form.controls.dataHora.value ? (form.controls.dataHora.value | dataUnidade:u.timezone) : 'Selecione a data e o horário'}}</span>
+              <small>Horários da unidade: {{u.timezone}}</small><small>{{d.politicaCancelamento}}</small>
             </div>
           }
-          <div class="actions"><button type="button" class="secondary" (click)="navegar('inicio')" [disabled]="salvando()">Voltar</button><button class="primary" [disabled]="!podeConfirmar()">{{salvando() ? 'Confirmando…' : 'Confirmar agendamento'}}</button></div>
+          <div class="actions"><button type="button" class="secondary" (click)="remarcando() || carregandoRemarcacao() || erroRemarcacao() ? cancelarRemarcacao() : navegar('inicio')" [disabled]="salvando()">{{remarcando() || carregandoRemarcacao() || erroRemarcacao() ? 'Cancelar remarcação' : 'Voltar'}}</button><button class="primary" [disabled]="!podeConfirmar()">{{salvando() ? 'Confirmando…' : remarcando() ? 'Confirmar remarcação' : 'Confirmar agendamento'}}</button></div>
         </form>
       </section>
     }
     @if (aba() === 'agenda') {
       <section class="appointments">
-        <h2>Próximos</h2>
+        <div class="agenda-heading"><h2>Próximos</h2><button type="button" class="secondary" (click)="navegar('historico')">Ver histórico</button></div>
         @if (!proximos().length) {
           <p class="empty">Você não possui próximos agendamentos.</p>
         }
         @for (x of proximos(); track x._id) {
           <article>
-            <time>{{ x.dataHora | date: 'dd/MM/yyyy, HH:mm' }}</time
-            ><strong>{{ x.servico.nome }}</strong
-            ><span>{{ x.barbeiro.nome }}</span
-            ><b>{{ x.servico.preco | currency: 'BRL' }}</b>
+            <time>{{ x.dataHora | dataUnidade:(x.timezone || x.barbearia?.timezone) }}</time
+            ><strong>{{ x.servico?.nome || 'Serviço não disponível' }}</strong
+            ><span>{{ x.barbeiro?.nome || 'Profissional não disponível' }}</span
+            ><span>{{ x.barbearia?.nome || 'Unidade não registrada' }}</span
+            ><b>{{ (x.precoRegistrado ?? x.servico?.preco) | currency: 'BRL' }}</b>
             <div>
-              <button (click)="abrirAgendamento(x)">Reagendar</button
+              <button (click)="iniciarRemarcacao(x)">Remarcar</button
               ><button class="danger" (click)="cancelar(x)">Cancelar</button>
             </div>
           </article>
         }
-        <h2>Histórico</h2>
-        @if (!historico().length) {
-          <p class="empty">Seu histórico aparecerá aqui.</p>
-        }
-        @for (x of historico(); track x._id) {
-          <article>
-            <time>{{ x.dataHora | date: 'dd/MM/yyyy, HH:mm' }}</time
-            ><strong>{{ x.servico.nome }}</strong
-            ><span>{{ x.barbeiro.nome }} · {{ x.status }}</span
-            ><b>{{ x.servico.preco | currency: 'BRL' }}</b>
-            <div><button (click)="abrirAgendamento(x)">Agendar novamente</button></div>
-          </article>
-        }
+        <nav class="agenda-pagination" aria-label="Paginação da agenda"><button class="secondary" type="button" [disabled]="paginaAgenda()===1" (click)="mudarPaginaAgenda(paginaAgenda()-1)">Anterior</button><span>Página {{paginaAgenda()}}</span><button class="secondary" type="button" [disabled]="!d.temProxima" (click)="mudarPaginaAgenda(paginaAgenda()+1)">Próxima</button></nav>
       </section>
+    }
+    @if (aba() === 'historico') {
+      <button class="secondary history-back" type="button" (click)="navegar('agenda')">Voltar à Agenda</button>
+      <app-historico-cliente (agendarNovamente)="abrirAgendamento($event)" />
     }
     @if (aba() === 'perfil') {
       <section class="profile">

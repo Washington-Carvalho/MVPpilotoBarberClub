@@ -6,15 +6,18 @@ import { ClientePortalPage } from './cliente-portal.page';
 import { AuthService } from '../../services/auth.service';
 import { AreaCliente, PortalService, ProfissionalCatalogo } from '../../services/portal.service';
 import { BarbeariaPublica } from '../../models/catalogo.model';
+import { Agendamento } from '../../models/agendamento.model';
+import { HttpErrorResponse } from '@angular/common/http';
 
 const a = '000000000000000000000001', b = '000000000000000000000002', s = '000000000000000000000003';
 const unidade = (id: string, nome: string): BarbeariaPublica => ({ _id: id, nome, endereco: 'Rua A', numero: '10', complemento: '', bairro: 'Centro', cidade: 'São Paulo', estado: 'SP', cep: '', descricao: '', telefone: '', latitude: null, longitude: null, horarioAbertura: '09:00', horarioFechamento: '18:00', diasFuncionamento: [1, 2], timezone: 'America/Sao_Paulo', quantidadeBarbeiros: 1 });
 const profissional = (id: string): ProfissionalCatalogo => ({ _id: `profissional-${id}`, nome: `Equipe ${id === a ? 'A' : 'B'}`, especialidades: '', barbearia: id });
 const area: AreaCliente = { cliente: { _id: 'cliente', nome: 'Cliente', telefone: '11999999999', email: 'cliente@example.test', favorita: false }, agendamentos: [], servicos: [{ _id: s, nome: 'Corte', duracao: 30, preco: 35, ativo: true, createdAt: '', updatedAt: '' }], barbeiros: [], politicaCancelamento: 'Até 2 horas antes.' };
 const horario = '2099-05-11T13:00:00.000Z';
+const atendimento: Agendamento = { _id: '000000000000000000000010', barbearia: unidade(a, 'Unidade A'), cliente: area.cliente, barbeiro: profissional(a), servico: area.servicos[0], dataHora: horario, status: 'agendado', observacoes: 'Preferência', createdAt: horario, updatedAt: horario };
 
 describe('Agendamento multiunidade', () => {
-  const api = { cliente: vi.fn(), catalogo: vi.fn(), profissionais: vi.fn(), horarios: vi.fn(), agendar: vi.fn() };
+  const api = { cliente: vi.fn(), catalogo: vi.fn(), profissionais: vi.fn(), horarios: vi.fn(), agendar: vi.fn(), remarcar: vi.fn(), agendamento: vi.fn() };
   beforeEach(async () => {
     vi.resetAllMocks();
     api.cliente.mockReturnValue(of(area));
@@ -22,6 +25,8 @@ describe('Agendamento multiunidade', () => {
     api.profissionais.mockImplementation((id: string) => of([profissional(id)]));
     api.horarios.mockReturnValue(of([horario]));
     api.agendar.mockReturnValue(of({}));
+    api.remarcar.mockReturnValue(of(atendimento));
+    api.agendamento.mockReturnValue(of(atendimento));
     await TestBed.configureTestingModule({ imports: [ClientePortalPage], providers: [provideRouter([{ path: 'cliente', component: ClientePortalPage }]), { provide: PortalService, useValue: api }, { provide: AuthService, useValue: { sair: vi.fn() } }] }).compileComponents();
   });
   async function abrir(id = '') {
@@ -36,6 +41,66 @@ describe('Agendamento multiunidade', () => {
     page.form.controls.data.setValue('2099-05-11');
     page.form.controls.dataHora.setValue(horario);
   }
+
+  it('Remarcar da Agenda reutiliza formulário, exclui o próprio intervalo e atualiza o mesmo ID', async () => {
+    api.cliente.mockReturnValue(of({ ...area, agendamentos: [atendimento] }));
+    const { page, harness } = await abrir();
+    await harness.navigateByUrl('/cliente?aba=agenda'); harness.detectChanges();
+    const botao = [...harness.routeNativeElement!.querySelectorAll<HTMLButtonElement>('button')].find(b => b.textContent === 'Remarcar')!;
+    botao.click(); await harness.fixture.whenStable(); harness.detectChanges();
+    expect(page.remarcando()?._id).toBe(atendimento._id);
+    expect(harness.routeNativeElement!.textContent).toContain('Confirmar remarcação');
+    completar(page);
+    expect(api.horarios).toHaveBeenLastCalledWith(a, profissional(a)._id, s, '2099-05-11', atendimento._id);
+    page.confirmar();
+    expect(api.remarcar).toHaveBeenCalledWith(atendimento._id, expect.objectContaining({ versao: atendimento.updatedAt, dataHora: horario }));
+    expect(api.agendar).not.toHaveBeenCalled(); expect(page.sucesso()).toBe('Remarcação concluída.');
+  });
+  it('cancelar modo de remarcação retorna à Agenda sem nenhuma gravação', async () => {
+    const { page, harness } = await abrir(a);
+    page.iniciarRemarcacao(atendimento); await harness.fixture.whenStable(); harness.detectChanges();
+    const cancelar = [...harness.routeNativeElement!.querySelectorAll<HTMLButtonElement>('button')].find(b => b.textContent === 'Cancelar remarcação')!;
+    cancelar.click(); await harness.fixture.whenStable();
+    expect(page.remarcando()).toBeNull(); expect(page.aba()).toBe('agenda');
+    expect(api.remarcar).not.toHaveBeenCalled(); expect(api.agendar).not.toHaveBeenCalled();
+  });
+  it('URL de remarcação carrega o atendimento autorizado sem reutilizar horário anterior', async () => {
+    const { page, harness } = await abrir(a); completar(page);
+    await harness.navigateByUrl(`/cliente?aba=agendar&barbearia=${a}&remarcar=${atendimento._id}`);
+    expect(api.agendamento).toHaveBeenCalledExactlyOnceWith(atendimento._id);
+    expect(page.remarcando()?._id).toBe(atendimento._id); expect(page.form.controls.dataHora.value).toBe('');
+    expect(page.podeConfirmar()).toBe(false);
+  });
+  it('remarcação de registro sem unidade exige seleção explícita', async () => {
+    const { page, harness } = await abrir(a);
+    page.iniciarRemarcacao({ ...atendimento, barbearia: null }); await harness.fixture.whenStable();
+    expect(page.unidadeAtual()).toBe(''); expect(page.podeConfirmar()).toBe(false);
+    expect(page.remarcando()?._id).toBe(atendimento._id);
+  });
+  for (const mensagem of ['Você já possui outro agendamento neste horário.', 'Esta unidade não funciona nesta data.']) {
+    it(`remarcação rejeitada mantém modo e mostra: ${mensagem}`, async () => {
+      api.remarcar.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 409, error: { mensagem } })));
+      const { page, harness } = await abrir(a);
+      page.iniciarRemarcacao(atendimento); await harness.fixture.whenStable(); completar(page); page.confirmar();
+      expect(page.erro()).toBe(mensagem); expect(page.remarcando()?._id).toBe(atendimento._id);
+      expect(page.form.controls.dataHora.value).toBe(''); expect(api.agendar).not.toHaveBeenCalled();
+    });
+  }
+  it('falha de conexão não afirma falsamente que a remarcação não foi gravada', async () => {
+    api.remarcar.mockReturnValue(throwError(() => new Error('Resposta perdida')));
+    const { page, harness } = await abrir(a); page.iniciarRemarcacao(atendimento);
+    await harness.fixture.whenStable(); completar(page); page.confirmar();
+    expect(page.erro()).toContain('Recarregue a Agenda'); expect(page.erro()).not.toContain('preservado');
+  });
+  it('consulta pendente de remarcação impede confirmação e não duplica requisição ao trocar unidade', async () => {
+    const pendente = new Subject<Agendamento>(); api.agendamento.mockReturnValue(pendente);
+    const { page, harness } = await abrir(a);
+    await harness.navigateByUrl(`/cliente?aba=agendar&barbearia=${a}&remarcar=${atendimento._id}`);
+    await harness.navigateByUrl(`/cliente?aba=agendar&barbearia=${b}&remarcar=${atendimento._id}`);
+    completar(page); expect(page.podeConfirmar()).toBe(false); expect(api.agendamento).toHaveBeenCalledTimes(1);
+    page.cancelarRemarcacao(); await harness.fixture.whenStable(); pendente.next(atendimento); pendente.complete();
+    expect(page.remarcando()).toBeNull();
+  });
 
   it('acesso direto carrega unidades e exige seleção antes dos campos dependentes', async () => {
     const { page, elemento } = await abrir();

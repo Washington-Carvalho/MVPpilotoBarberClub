@@ -7,9 +7,11 @@ import { Servico } from '../models/servico.model';
 import { Endereco } from '../models/endereco.model';
 import { BarbeariaPublica } from '../models/catalogo.model';
 
-export type AbaCliente = 'inicio' | 'perfil' | 'agenda' | 'agendar';
+export type AbaCliente = 'inicio' | 'perfil' | 'agenda' | 'agendar' | 'historico';
+export interface ReservaPayload { barbearia: string; barbeiro: string; servico: string; dataHora: string; observacoes: string; }
+export interface HistoricoCliente { itens: Agendamento[]; pagina: number; limite: number; temProxima: boolean; }
 export type ClientePerfil = Pick<Cliente, '_id' | 'nome' | 'telefone' | 'email'> & { favorita: boolean; endereco?: Partial<Endereco> };
-export interface AreaCliente { cliente: ClientePerfil; politicaCancelamento: string; servicos: Servico[]; barbeiros: Barbeiro[]; agendamentos: Agendamento[]; }
+export interface AreaCliente { cliente: ClientePerfil; politicaCancelamento: string; servicos: Servico[]; barbeiros: Barbeiro[]; agendamentos: Agendamento[]; pagina?: number; temProxima?: boolean; }
 export interface AreaBarbeiro { barbeiro: Barbeiro; agendamentos: Agendamento[]; }
 export interface ProfissionalCatalogo { _id: string; nome: string; especialidades: string; barbearia: string; }
 
@@ -17,15 +19,20 @@ export interface ProfissionalCatalogo { _id: string; nome: string; especialidade
 export class PortalService {
   private readonly url = 'http://localhost:3000/api/portal';
   constructor(private http: HttpClient) {}
-  cliente(visao: AbaCliente = 'inicio') { return this.http.get<AreaCliente>(`${this.url}/cliente`, { params: { visao } }); }
+  cliente(visao: AbaCliente = 'inicio', pagina = 1) { return this.http.get<AreaCliente>(`${this.url}/cliente`, { params: { visao, pagina } }); }
+  historico(pagina = 1) { return this.http.get<HistoricoCliente>(`${this.url}/cliente/historico`, { params: { pagina } }); }
+  agendamento(id: string) { return this.http.get<Agendamento>(`${this.url}/cliente/agendamentos/${encodeURIComponent(id)}`); }
+  remarcar(id: string, dados: ReservaPayload & { versao: string }) { return this.http.put<Agendamento>(`${this.url}/cliente/agendamentos/${encodeURIComponent(id)}/remarcar`, dados); }
   catalogo() { return this.http.get<{ barbearias: BarbeariaPublica[] }>(`${this.url}/catalogo`); }
   profissionais(barbearia: string) { return this.http.get<ProfissionalCatalogo[]>(`${this.url}/catalogo/${encodeURIComponent(barbearia)}/barbeiros`); }
   atualizarPerfil(d: { nome: string; telefone: string; endereco: Endereco }) { return this.http.put<ClientePerfil>(`${this.url}/cliente/perfil`, d); }
   favorito() { return this.http.post<{ favorita: boolean }>(`${this.url}/cliente/favorito`, {}); }
-  horarios(barbearia: string, barbeiro: string, servico: string, data: string) {
-    return this.http.get<string[]>(`${this.url}/cliente/horarios`, { params: new HttpParams().set('barbearia', barbearia).set('barbeiro', barbeiro).set('servico', servico).set('data', data) });
+  horarios(barbearia: string, barbeiro: string, servico: string, data: string, agendamento?: string) {
+    let params = new HttpParams().set('barbearia', barbearia).set('barbeiro', barbeiro).set('servico', servico).set('data', data);
+    if (agendamento) params = params.set('agendamento', agendamento);
+    return this.http.get<string[]>(`${this.url}/cliente/horarios`, { params });
   }
-  agendar(d: { barbearia: string; barbeiro: string; servico: string; dataHora: string; observacoes: string }) { return this.http.post<Agendamento>(`${this.url}/cliente/agendamentos`, d); }
+  agendar(d: ReservaPayload) { return this.http.post<Agendamento>(`${this.url}/cliente/agendamentos`, d); }
   cancelar(id: string) { return this.http.patch(`${this.url}/cliente/agendamentos/${id}/cancelar`, {}); }
   barbeiro() { return this.http.get<AreaBarbeiro>(`${this.url}/barbeiro`); }
   alterarStatus(id: string, status: string) { return this.http.patch<Agendamento>(`${this.url}/barbeiro/agendamentos/${id}/status`, { status }); }

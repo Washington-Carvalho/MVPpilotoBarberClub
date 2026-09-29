@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
+import { CurrencyPipe, DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -12,13 +12,21 @@ import { AuthService } from '../../services/auth.service';
 import { AbaCliente, AreaCliente, PortalService, ProfissionalCatalogo } from '../../services/portal.service';
 import { ConfirmacaoService } from '../../services/confirmacao.service';
 import { coordenadasValidas, enderecoBarbearia, pesquisarBarbearias, resumoExpediente } from '../../utils/localizacao';
+import { DataUnidadePipe } from '../../pipes/data-unidade.pipe';
+import { HistoricoClienteComponent } from './historico-cliente.component';
 
-@Component({ selector: 'app-cliente-portal', imports: [CurrencyPipe, DatePipe, DecimalPipe, ReactiveFormsModule], templateUrl: './cliente-portal.page.html', styleUrl: './cliente-portal.page.scss' })
+@Component({ selector: 'app-cliente-portal', imports: [CurrencyPipe, DataUnidadePipe, DecimalPipe, ReactiveFormsModule, HistoricoClienteComponent], templateUrl: './cliente-portal.page.html', styleUrl: './cliente-portal.page.scss' })
 export class ClientePortalPage implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private requisicao?: Subscription;
   private requisicaoProfissionais?: Subscription;
   private requisicaoHorarios?: Subscription;
+  private requisicaoRemarcacao?: Subscription;
+  private remarcacaoPendente = '';
+  readonly remarcando = signal<Agendamento | null>(null);
+  readonly carregandoRemarcacao = signal(false);
+  readonly erroRemarcacao = signal('');
+  readonly paginaAgenda = signal(1);
   private unidadeDaUrl = '';
   readonly unidadeAtual = signal('');
   readonly unidadeSelecionada = computed(() => this.unidades().find(u => u._id === this.unidadeAtual()));
@@ -51,7 +59,6 @@ export class ClientePortalPage implements OnInit {
   readonly form;
   readonly perfilForm;
   readonly proximos = computed(() => [...(this.dados()?.agendamentos ?? [])].filter(x => new Date(x.dataHora) > new Date() && ['agendado', 'confirmado'].includes(x.status)).sort((a, b) => Date.parse(a.dataHora) - Date.parse(b.dataHora)));
-  readonly historico = computed(() => this.dados()?.agendamentos.filter(x => new Date(x.dataHora) <= new Date() || ['concluido', 'cancelado'].includes(x.status)) ?? []);
 
   constructor(fb: FormBuilder, private api: PortalService, private confirmacao: ConfirmacaoService, readonly auth: AuthService, private router: Router, private route: ActivatedRoute) {
     this.form = fb.nonNullable.group({
@@ -72,7 +79,7 @@ export class ClientePortalPage implements OnInit {
         longitude: fb.control<number | null>(null, [Validators.min(-180), Validators.max(180)])
       })
     });
-    this.destroyRef.onDestroy(() => { this.requisicao?.unsubscribe(); this.requisicaoProfissionais?.unsubscribe(); this.requisicaoHorarios?.unsubscribe(); });
+    this.destroyRef.onDestroy(() => { this.requisicao?.unsubscribe(); this.requisicaoProfissionais?.unsubscribe(); this.requisicaoHorarios?.unsubscribe(); this.requisicaoRemarcacao?.unsubscribe(); });
     this.form.controls.barbearia.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(id => {
       this.aplicarUnidade(id);
       void this.router.navigate([], { relativeTo: this.route, queryParams: { aba: 'agendar', barbearia: id || null }, queryParamsHandling: 'merge' });
@@ -93,14 +100,17 @@ export class ClientePortalPage implements OnInit {
     this.route.queryParamMap.pipe(
       map(params => {
         const valor = params.get('aba');
-        const aba = (['inicio', 'agenda', 'agendar', 'perfil'].includes(valor ?? '') ? valor : 'inicio') as AbaCliente;
-        return { aba, unidade: aba === 'agendar' ? (params.get('barbearia') ?? '').toLowerCase() : '' };
+        const aba = (['inicio', 'agenda', 'agendar', 'perfil', 'historico'].includes(valor ?? '') ? valor : 'inicio') as AbaCliente;
+        return { aba, unidade: aba === 'agendar' ? (params.get('barbearia') ?? '').toLowerCase() : '', remarcar: aba === 'agendar' ? params.get('remarcar') ?? '' : '' };
       }),
-      distinctUntilChanged((a, b) => a.aba === b.aba && a.unidade === b.unidade), takeUntilDestroyed(this.destroyRef)
-    ).subscribe(({ aba, unidade }) => {
+      distinctUntilChanged((a, b) => a.aba === b.aba && a.unidade === b.unidade && a.remarcar === b.remarcar), takeUntilDestroyed(this.destroyRef)
+    ).subscribe(({ aba, unidade, remarcar }) => {
       const mudouAba = aba !== this.aba() || !this.dados();
       this.aba.set(aba);
       this.unidadeDaUrl = unidade;
+      if (mudouAba) this.paginaAgenda.set(1);
+      if (remarcar && this.remarcando()?._id !== remarcar && this.remarcacaoPendente !== remarcar) this.carregarRemarcacao(remarcar);
+      if (!remarcar) { this.requisicaoRemarcacao?.unsubscribe(); this.remarcacaoPendente = ''; this.remarcando.set(null); this.erroRemarcacao.set(''); }
       if (mudouAba) this.carregar();
       if ((aba === 'inicio' || aba === 'agendar') && !this.catalogoCarregado) this.carregarCatalogo();
       if (aba === 'agendar' && this.catalogoCarregado) this.aplicarUnidade(unidade);
@@ -109,13 +119,14 @@ export class ClientePortalPage implements OnInit {
   }
 
   navegar(aba: AbaCliente): void {
-    void this.router.navigate([], { relativeTo: this.route, queryParams: { aba, barbearia: aba === 'agendar' ? this.unidadeAtual() || null : null }, queryParamsHandling: 'merge' });
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { aba, barbearia: aba === 'agendar' ? this.unidadeAtual() || null : null, remarcar: aba === 'agendar' ? this.remarcando()?._id ?? null : null }, queryParamsHandling: 'merge' });
   }
   carregar(): void {
     this.requisicao?.unsubscribe();
     this.carregando.set(true);
     this.erro.set('');
-    this.requisicao = this.api.cliente(this.aba()).pipe(finalize(() => this.carregando.set(false))).subscribe({
+    const consulta = this.paginaAgenda() > 1 ? this.api.cliente(this.aba(), this.paginaAgenda()) : this.api.cliente(this.aba());
+    this.requisicao = consulta.pipe(finalize(() => this.carregando.set(false))).subscribe({
       next: d => {
         this.dados.set(d);
         if (this.aba() === 'agendar' && !d.servicos.some(servico => servico._id === this.form.controls.servico.value)) this.form.controls.servico.setValue('', { emitEvent: false });
@@ -153,10 +164,36 @@ export class ClientePortalPage implements OnInit {
     this.abrirAgendamento(undefined, unidade._id);
   }
 
-  abrirAgendamento(a?: Agendamento, unidade = a?.barbearia?._id ?? ''): void {
-    this.form.reset({ barbearia: '', servico: a?.servico._id ?? '', barbeiro: '', data: '', dataHora: '', observacoes: '' }, { emitEvent: false });
+  abrirAgendamento(a?: Agendamento, unidade = a?.barbearia?._id ?? '', remarcacao = false): void {
+    this.erro.set(''); this.sucesso.set(''); this.erroRemarcacao.set('');
+    this.remarcando.set(remarcacao && a ? a : null);
+    this.form.reset({ barbearia: '', servico: a?.servico?._id ?? '', barbeiro: '', data: '', dataHora: '', observacoes: remarcacao ? a?.observacoes ?? '' : '' }, { emitEvent: false });
     this.unidadeAtual.set(''); this.invalidarHorarios(); this.atualizarControles();
-    void this.router.navigate([], { relativeTo: this.route, queryParams: { aba: 'agendar', barbearia: unidade || null }, queryParamsHandling: 'merge' });
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { aba: 'agendar', barbearia: unidade || null, remarcar: this.remarcando()?._id ?? null }, queryParamsHandling: 'merge' });
+  }
+
+  iniciarRemarcacao(a: Agendamento): void { this.abrirAgendamento(a, a.barbearia?._id ?? '', true); }
+  cancelarRemarcacao(): void {
+    if (this.salvando()) return;
+    this.requisicaoRemarcacao?.unsubscribe(); this.remarcacaoPendente = '';
+    this.remarcando.set(null); this.erroRemarcacao.set(''); this.invalidarHorarios();
+    this.form.reset({}, { emitEvent: false }); this.navegar('agenda');
+  }
+  mudarPaginaAgenda(pagina: number): void { this.paginaAgenda.set(pagina); this.carregar(); }
+  private carregarRemarcacao(id: string): void {
+    this.requisicaoRemarcacao?.unsubscribe(); this.remarcando.set(null); this.erroRemarcacao.set('');
+    this.invalidarHorarios(); this.form.patchValue({ barbeiro: '', data: '' }, { emitEvent: false });
+    if (!/^[a-f0-9]{24}$/i.test(id)) { this.erroRemarcacao.set('Agendamento inválido. Retorne à Agenda.'); return; }
+    this.carregandoRemarcacao.set(true);
+    this.remarcacaoPendente = id;
+    this.requisicaoRemarcacao = this.api.agendamento(id).pipe(finalize(() => { this.carregandoRemarcacao.set(false); this.remarcacaoPendente = ''; })).subscribe({
+      next: a => {
+        this.remarcando.set(a);
+        this.form.patchValue({ servico: a.servico?._id ?? '', observacoes: a.observacoes ?? '' }, { emitEvent: false });
+        this.atualizarControles();
+      },
+      error: (e: unknown) => this.erroRemarcacao.set(this.mensagemErro(e, 'Não foi possível carregar o agendamento. Retorne à Agenda.'))
+    });
   }
 
   aplicarUnidade(id: string): void {
@@ -213,9 +250,11 @@ export class ClientePortalPage implements OnInit {
   buscarHorarios(): void {
     this.invalidarHorarios(); this.atualizarControles();
     const { barbearia, barbeiro, servico, data } = this.form.getRawValue();
-    if (!this.unidadeSelecionada() || !this.barbeiroSelecionado() || !servico || !data) return;
+    if (this.carregandoRemarcacao() || this.erroRemarcacao() || !this.unidadeSelecionada() || !this.barbeiroSelecionado() || !servico || !data) return;
     this.carregandoHorarios.set(true);
-    this.requisicaoHorarios = this.api.horarios(barbearia, barbeiro, servico, data).pipe(finalize(() => this.carregandoHorarios.set(false))).subscribe({
+    const id = this.remarcando()?._id;
+    const consulta = id ? this.api.horarios(barbearia, barbeiro, servico, data, id) : this.api.horarios(barbearia, barbeiro, servico, data);
+    this.requisicaoHorarios = consulta.pipe(finalize(() => this.carregandoHorarios.set(false))).subscribe({
       next: x => { this.horarios.set(x); this.consultouHorarios.set(true); this.atualizarControles(); },
       error: (e: unknown) => this.erroHorarios.set(this.mensagemErro(e, 'Não foi possível consultar os horários.'))
     });
@@ -224,20 +263,27 @@ export class ClientePortalPage implements OnInit {
   podeConfirmar(): boolean {
     return this.form.valid && !!this.unidadeSelecionada() && !!this.servicoSelecionado() && !!this.barbeiroSelecionado()
       && !!this.form.controls.data.value && this.horarios().includes(this.form.controls.dataHora.value)
-      && !this.carregandoHorarios() && !this.carregandoProfissionais() && !this.salvando();
+      && !this.carregandoHorarios() && !this.carregandoProfissionais() && !this.carregandoRemarcacao() && !this.erroRemarcacao() && !this.salvando();
   }
 
   confirmar(): void {
     if (!this.podeConfirmar()) return;
     this.salvando.set(true);
+    this.erro.set(''); this.sucesso.set('');
     const v = this.form.getRawValue();
-    this.api.agendar({ barbearia: v.barbearia, barbeiro: v.barbeiro, servico: v.servico, dataHora: v.dataHora, observacoes: v.observacoes }).pipe(finalize(() => this.salvando.set(false))).subscribe({
-      next: () => { this.sucesso.set('Agendamento confirmado.'); this.navegar('agenda'); },
-      error: (e: unknown) => this.erro.set(this.mensagemErro(e, 'Não foi possível agendar.'))
+    const payload = { barbearia: v.barbearia, barbeiro: v.barbeiro, servico: v.servico, dataHora: v.dataHora, observacoes: v.observacoes };
+    const atual = this.remarcando();
+    const consulta = atual ? this.api.remarcar(atual._id, { ...payload, versao: atual.updatedAt }) : this.api.agendar(payload);
+    consulta.pipe(finalize(() => this.salvando.set(false))).subscribe({
+      next: () => { this.sucesso.set(atual ? 'Remarcação concluída.' : 'Agendamento confirmado.'); this.navegar('agenda'); },
+      error: (e: unknown) => {
+        this.erro.set(this.mensagemErro(e, atual ? 'Não foi possível confirmar a remarcação. Recarregue a Agenda antes de tentar novamente.' : 'Não foi possível agendar.'));
+        if (e instanceof HttpErrorResponse && [409, 422].includes(e.status)) this.buscarHorarios();
+      }
     });
   }
   async cancelar(x: Agendamento): Promise<void> {
-    if (!await this.confirmacao.pedir(`Cancelar o atendimento de ${x.servico.nome}?`, 'Cancelar agendamento')) return;
+    if (!await this.confirmacao.pedir(`Cancelar o atendimento de ${x.servico?.nome || 'serviço não disponível'}?`, 'Cancelar agendamento')) return;
     this.api.cancelar(x._id).subscribe({ next: () => { this.sucesso.set('Agendamento cancelado.'); this.carregar(); }, error: (e: unknown) => this.erro.set(this.mensagemErro(e, 'Não foi possível cancelar.')) });
   }
   favoritar(): void {
