@@ -3,7 +3,27 @@ import test from 'node:test';
 import { simularAgenda } from '../../support/agendaMemoria.js';
 import { salvarAgendamento, mudarStatus } from './operacoesAgenda.js';
 import { MENSAGEM_CONFLITO_CLIENTE } from './disponibilidadeAgenda.js';
+import { Barbeiro } from '../models/Barbeiro.js';
+import { Barbearia } from '../models/Barbearia.js';
 const salvar = (f, body = f.body(), id) => salvarAgendamento({ usuario: f.usuario, cliente: f.cliente, body, id });
+
+test('profissional não altera atendimento de outro profissional', async t => {
+  const f = simularAgenda(t), original = await salvar(f);
+  t.mock.method(Barbeiro, 'findOne', async filtro => {
+    assert.equal(String(filtro._id), String(original.barbeiro));
+    assert.equal(filtro.email, 'outro@example.test'); assert.equal(filtro.ativo, true); return null;
+  });
+  await assert.rejects(() => mudarStatus({ usuario: { perfil: 'barbeiro', email: 'outro@example.test' }, id: String(original._id), status: 'confirmado' }), { status: 404 });
+  assert.equal(f.agendas.get(String(original._id)).status, 'agendado'); assert.equal(f.reservas.length, 30);
+});
+test('gestor não remarca nem cancela atendimento de unidade que não administra', async t => {
+  const f = simularAgenda(t), original = await salvar(f);
+  t.mock.method(Barbearia, 'exists', async filtro => { assert.equal(String(filtro._id), String(original.barbearia)); return null; });
+  const params = { usuario: { perfil: 'admin', email: 'outro@example.test' }, cliente: f.cliente, id: String(original._id) };
+  await assert.rejects(() => salvarAgendamento({ ...params, body: { ...f.body(), versao: original.updatedAt.toISOString() } }), { status: 404 });
+  await assert.rejects(() => mudarStatus({ ...params, status: 'cancelado' }), { status: 404 });
+  assert.equal(f.agendas.get(String(original._id)).status, 'agendado'); assert.equal(f.reservas.length, 30);
+});
 
 test('conflito do cliente entre unidades/profissionais impede sobreposição parcial', async t => {
   const f = simularAgenda(t); await salvar(f);
