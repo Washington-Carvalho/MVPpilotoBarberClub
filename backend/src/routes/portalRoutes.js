@@ -6,13 +6,12 @@ import { catalogo, profissionaisDaUnidade } from "../controllers/catalogoControl
 import { Router } from "express";
 import { permitir } from "../middlewares/autenticacao.js";
 import {
-  areaBarbeiro,
   cancelarCliente,
   favorito,
-  statusBarbeiro,
 } from "../controllers/portalController.js";
 import { agendar, horarios, remarcar, detalheAgendamento } from '../controllers/agendamentoPortalController.js';
 import { historicoCliente } from '../controllers/historicoClienteController.js';
+import { agendaProfissional, statusProfissional, vinculoProfissional } from '../controllers/profissionalPortalController.js';
 const r = Router();
 r.get("/catalogo", permitir("cliente"), catalogo);
 r.get("/catalogo/:barbearia/barbeiros", permitir("cliente"), profissionaisDaUnidade);
@@ -29,10 +28,11 @@ r.patch(
   permitir("cliente"),
   cancelarCliente,
 );
-r.get("/barbeiro", permitir("barbeiro"), areaBarbeiro);
+r.get('/profissional/vinculo', permitir('barbeiro', 'admin'), vinculoProfissional);
+r.get("/barbeiro", permitir("barbeiro", "admin"), agendaProfissional);
 r.patch(
   "/barbeiro/agendamentos/:id/status",
-  permitir("barbeiro"),
-  statusBarbeiro,
+  permitir("barbeiro", "admin"),
+  statusProfissional,
 );
 export default r;

@@ -6,7 +6,8 @@ import { erroContexto } from './contextoAgendamento.js';
 
 export const MENSAGEM_CONFLITO = 'Este profissional já possui um agendamento neste horário.';
 export const MENSAGEM_CONFLITO_CLIENTE = 'Você já possui outro agendamento neste horário.';
-export const STATUS_ATIVOS = ['agendado', 'confirmado'];
+export const STATUS_REMARCAVEIS = ['agendado', 'confirmado'];
+export const STATUS_ATIVOS = [...STATUS_REMARCAVEIS, 'em_atendimento'];
 
 export function intervalosSobrepostos(inicioA, duracaoA, inicioB, duracaoB) {
   const a = new Date(inicioA).getTime();

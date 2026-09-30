@@ -77,6 +77,17 @@ test('regressão HTTP autenticada com persistência isolada', async t => {
     for (const path of ['/barbearias', '/barbeiros']) assert.equal((await chamar(path, 'admin')).status, 200);
     assert.equal((await chamar('/portal/barbeiro', 'barbeiro')).status, 200);
   });
+  await t.test('agenda pessoal exige papel profissional e recusa IDs arbitrários', async () => {
+    assert.equal((await chamar('/portal/barbeiro')).status, 401);
+    assert.equal((await chamar('/portal/barbeiro', 'cliente')).status, 403);
+    assert.equal((await chamar('/portal/profissional/vinculo', 'cliente')).status, 403);
+    assert.equal((await chamar('/portal/barbeiro?barbeiro=outro', 'barbeiro')).status, 400);
+    assert.equal((await chamar('/portal/barbeiro?data=2026-09-30', 'barbeiro')).status, 200);
+    const semVinculo = t.mock.method(Barbeiro, 'find', () => consulta([]));
+    assert.equal((await chamar('/portal/barbeiro', 'admin')).status, 403);
+    assert.equal((await chamar('/portal/barbeiro', 'barbeiro')).status, 403);
+    semVinculo.mock.restore();
+  });
   await t.test('rota de profissionais exige sessão cliente e valida IDs', async () => {
     const path = `/portal/catalogo/${unidade._id}/barbeiros`;
     assert.equal((await chamar(path)).status, 401);

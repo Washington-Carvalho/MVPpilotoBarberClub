@@ -8,7 +8,8 @@ import { Servico } from '../models/Servico.js';
 import { contextoAgendamento, erroContexto, unidadeAtiva, validarIdContexto } from './contextoAgendamento.js';
 import { filtroUnidades } from './autorizacaoUnidade.js';
 import { comTravaAgenda } from './travaAgenda.js';
-import { consultarOcupados, conflitoDoIntervalo, liberarIntervalo, reservarIntervalo, STATUS_ATIVOS } from './disponibilidadeAgenda.js';
+import { consultarOcupados, conflitoDoIntervalo, liberarIntervalo, reservarIntervalo, STATUS_ATIVOS, STATUS_REMARCAVEIS } from './disponibilidadeAgenda.js';
+import { contextoProfissional, validarDonoProfissional } from './agendaProfissional.js';
 import { validarExpediente } from './tempoAgenda.js';
 
 export const popularAgenda = [
@@ -34,7 +35,7 @@ export async function agendamentoAutorizado(id, usuario, cliente) {
 }
 
 export function validarRemarcavel(atual) {
-  if (!STATUS_ATIVOS.includes(atual.status) || new Date(atual.dataHora).getTime() < Date.now() + 7200000) throw erroContexto(422, 'A remarcação é permitida até duas horas antes de um atendimento ativo.');
+  if (!STATUS_REMARCAVEIS.includes(atual.status) || new Date(atual.dataHora).getTime() < Date.now() + 7200000) throw erroContexto(422, 'A remarcação é permitida até duas horas antes de um atendimento ainda não iniciado.');
 }
 
 export async function prepararReserva({ usuario, cliente, barbearia, barbeiro, servico, dataHora, ignorarId }) {
@@ -87,7 +88,9 @@ export async function persistirReserva(dados, atual, usuario) {
 export async function salvarAgendamento({ usuario, cliente, body, id }) {
   return comTravaAgenda(async () => {
     const atual = id ? await agendamentoAutorizado(id, usuario, cliente) : null;
-    if (atual && !STATUS_ATIVOS.includes(atual.status)) throw erroContexto(400, 'Um atendimento encerrado não pode ser remarcado.');
+    if (atual && !STATUS_REMARCAVEIS.includes(atual.status)) throw erroContexto(400, 'Um atendimento iniciado ou encerrado não pode ser remarcado.');
+    if (body.status && !['agendado', 'confirmado', 'cancelado'].includes(body.status)) throw erroContexto(400, 'Inicie e conclua o atendimento pela ação de status.');
+    if (atual && body.status && body.status !== atual.status && !TRANSICOES[atual.status]?.includes(body.status)) throw erroContexto(400, 'Esta alteração de status não é permitida.');
     if (atual && body.versao !== undefined && body.versao !== new Date(atual.updatedAt).toISOString()) throw erroContexto(409, 'O agendamento foi alterado. Recarregue a agenda.');
     if (atual && usuario.perfil === 'cliente') {
       validarRemarcavel(atual);
@@ -99,14 +102,22 @@ export async function salvarAgendamento({ usuario, cliente, body, id }) {
   });
 }
 
-export async function mudarStatus({ usuario, cliente, id, status, observacoes }) {
+export const TRANSICOES = { agendado: ['confirmado', 'em_atendimento', 'cancelado'], confirmado: ['em_atendimento', 'cancelado'], em_atendimento: ['concluido'], concluido: [], cancelado: [] };
+
+export async function mudarStatus({ usuario, cliente, id, status, observacoes, pessoal = false }) {
   return comTravaAgenda(async () => {
+    const contexto = pessoal ? await contextoProfissional(usuario) : null;
     const atual = await agendamentoAutorizado(id, usuario, cliente);
-    const transicoes = { agendado: ['confirmado', 'cancelado'], confirmado: ['concluido', 'cancelado'], concluido: [], cancelado: [] };
-    if (status !== undefined && !transicoes[atual.status]?.includes(status)) throw erroContexto(400, 'Esta alteração de status não é permitida.');
+    if (contexto) validarDonoProfissional(atual, contexto.profissional);
+    if (status !== undefined && !TRANSICOES[atual.status]?.includes(status)) throw erroContexto(400, 'Esta alteração de status não é permitida.');
     if (usuario.perfil === 'cliente' && (status !== 'cancelado' || new Date(atual.dataHora).getTime() < Date.now() + 7200000)) throw erroContexto(400, 'Este agendamento não pode mais ser cancelado online.');
+    if (status === 'em_atendimento') {
+      if (new Date(atual.dataHora).getTime() > Date.now()) throw erroContexto(422, 'Aguarde o horário agendado para iniciar o atendimento.');
+      if (await Agendamento.exists({ _id: { $ne: atual._id }, status: 'em_atendimento', $or: [{ barbeiro: atual.barbeiro }, { cliente: atual.cliente }] })) throw erroContexto(409, 'O profissional ou cliente já está em atendimento.');
+    }
+    const timestamps = status === 'em_atendimento' ? { iniciadoEm: new Date() } : status === 'concluido' ? { concluidoEm: new Date() } : {};
     const novo = await Agendamento.findOneAndUpdate({ _id: atual._id, status: atual.status, updatedAt: atual.updatedAt ?? { $exists: false } }, {
-      $set: { ...(status ? { status } : {}), ...(observacoes !== undefined ? { observacoes } : {}) },
+      $set: { ...(status ? { status } : {}), ...timestamps, ...(observacoes !== undefined ? { observacoes } : {}) },
       ...(status ? { $push: { historico: { status, autor: usuario.email, acao: 'status' } } } : {})
     }, { returnDocument: 'after', runValidators: true });
     if (!novo) throw erroContexto(409, 'O agendamento foi alterado. Recarregue a agenda.');
