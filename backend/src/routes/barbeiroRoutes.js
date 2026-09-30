@@ -1,8 +1,11 @@
 import { Router } from 'express';
 import { atualizar, buscarPorId, criar, excluir, listar, listarBarbearias } from '../controllers/barbeiroController.js';
 import { validarObjectId } from '../middlewares/validarObjectId.js';
+import { permitir } from '../middlewares/autenticacao.js';
+import { vincularGestor } from '../controllers/vinculoGestorController.js';
 const router = Router();
 router.route('/').get(listar).post(criar);
 router.get('/barbearias',listarBarbearias);
+router.put('/:id/vinculo-gestor', permitir('admin'), validarObjectId, vincularGestor);
 router.route('/:id').all(validarObjectId).get(buscarPorId).put(atualizar).delete(excluir);
 export default router;

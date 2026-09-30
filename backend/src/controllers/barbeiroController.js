@@ -15,7 +15,18 @@ function validar(body, parcial = false) {
   return erros;
 }
 function dados(body) { return Object.fromEntries(campos.filter((c) => c in body).map((c) => [c, typeof body[c] === 'string' ? body[c].trim() : body[c]])); }
-export async function listar(req, res, next) { try { res.status(200).json(await Barbeiro.find(await filtroEquipe(req.usuario)).populate('barbearia','nome').sort({ nome: 1 })); } catch (e) { next(e); } }
+export async function listar(req, res, next) {
+  try {
+    const itens = await Barbeiro.find(await filtroEquipe(req.usuario)).populate('barbearia', 'nome adminEmail').sort({ nome: 1 });
+    res.status(200).json(itens.map(item => {
+      const dados = item.toObject ? item.toObject() : { ...item };
+      const gestor = !!dados.email && dados.email === dados.barbearia?.adminEmail;
+      return { ...dados, gestor, vinculoProprio: !!dados.email && dados.email === req.usuario.email,
+        podeVincularGestor: req.usuario.perfil === 'admin' && dados.ativo && !dados.email,
+        barbearia: dados.barbearia ? { _id: dados.barbearia._id, nome: dados.barbearia.nome } : null };
+    }));
+  } catch (erro) { next(erro); }
+}
 export async function listarBarbearias(req,res,next){try{res.json(await Barbearia.find({...filtroUnidades(req.usuario),ativo:true}).select('nome').sort({nome:1}));}catch(e){next(e);}}
 export async function buscarPorId(req, res, next) { try { const item = await Barbeiro.findOne({...await filtroEquipe(req.usuario),_id:req.params.id}).populate('barbearia','nome'); if (!item) return res.status(404).json({ mensagem: 'Barbeiro não encontrado.' }); res.status(200).json(item); } catch (e) { next(e); } }
 export async function criar(req, res, next) { try { const erros = validar(req.body); if(!erros.length&&!await Barbearia.exists({...filtroUnidades(req.usuario),_id:req.body.barbearia,ativo:true}))erros.push('Barbearia não encontrada ou inativa.'); if (erros.length) return res.status(400).json({ mensagem: 'Dados inválidos.', erros }); const item=await Barbeiro.create(dados(req.body));res.status(201).json(await item.populate('barbearia','nome')); } catch (e) { next(e); } }
