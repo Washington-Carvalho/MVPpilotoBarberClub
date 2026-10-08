@@ -18,6 +18,7 @@ import { Servico } from '../src/models/Servico.js';
 import { salvarAgendamento, mudarStatus } from '../src/services/operacoesAgenda.js';
 import { recuperarAgenda } from '../src/services/recuperarAgenda.js';
 import { historicoCliente } from '../src/controllers/historicoClienteController.js';
+import { verificarProfissionalIsolado } from '../support/verificarProfissionalIsolado.js';
 
 const raizTemporaria = await realpath(tmpdir());
 const diretorio = await mkdtemp(path.join(raizTemporaria, 'barberclub-agenda-test-'));
@@ -82,9 +83,10 @@ try {
   assert.equal(paginas.flatMap(p => p.itens).length, 4); // Inclui cancelado futuro.
   assert.equal(paginas[1].itens[0].barbearia, null);
   assert.ok(paginas.flatMap(p => p.itens).every(item => !item.cliente));
-  console.log(JSON.stringify({ ambiente: 'MongoDB temporário isolado', concorrenciaProfissional: 'aprovada', concorrenciaCliente: 'aprovada', remarcacao: 'aprovada', falhaPreservaOriginal: 'aprovada', recuperacaoTrava: 'aprovada', historicoPaginado: 'aprovado', cancelamentoLibera: 'aprovado', bancoDoProjeto: 'não acessado' }));
+  await verificarProfissionalIsolado({ clientes, unidades, profissionais, servico });
+  console.log(JSON.stringify({ ambiente: 'MongoDB temporário isolado', concorrenciaProfissional: 'aprovada', concorrenciaCliente: 'aprovada', remarcacao: 'aprovada', falhaPreservaOriginal: 'aprovada', recuperacaoTrava: 'aprovada', historicoPaginado: 'aprovado', cancelamentoLibera: 'aprovado', gestorProfissional: 'aprovado', agendaProfissional: 'aprovada', transicoesConcorrentes: 'aprovadas', bancoDoProjeto: 'não acessado' }));
 } catch (erro) {
-  console.log(JSON.stringify({ integracaoIsolada: 'falhou', tipo: erro.name }));
+  console.log(JSON.stringify({ integracaoIsolada: 'falhou', tipo: erro.name, mensagem: erro.message }));
   process.exitCode = 1;
 } finally {
   await mongoose.disconnect();

@@ -67,3 +67,12 @@ test('legado sem unidade continua operável pelo profissional correto', async t 
   t.mock.method(Date, 'now', () => Date.parse(f.item.dataHora));
   assert.equal((await f.alterar('em_atendimento')).barbearia, null); await f.alterar('concluido');
 });
+
+test('profissional não inicia nem conclui atendimento de outro profissional', async t => {
+  const f = await preparar(t);
+  t.mock.method(Barbeiro, 'findOne', async () => null);
+  for (const status of ['em_atendimento', 'concluido']) {
+    await assert.rejects(() => f.alterar(status), { status: 404 });
+  }
+  assert.equal(f.agendas.get(String(f.item._id)).status, 'agendado');
+});
