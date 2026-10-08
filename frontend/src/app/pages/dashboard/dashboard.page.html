@@ -1,5 +1,5 @@
 <main class="dashboard">
-  <section class="welcome"><div><span class="eyebrow">VISÃO DO NEGÓCIO</span><h1>Bom trabalho.</h1><p>Acompanhe a operação do Barber Club em um só lugar.</p></div><a class="primary" routerLink="/agendamentos">+ Novo agendamento</a></section>
+  <section class="welcome"><div><span class="eyebrow">VISÃO DO NEGÓCIO</span><h1>Bom trabalho.</h1><p>Acompanhe a operação do Barber Club em um só lugar.</p></div></section>
   @if(erro()){<div class="alert error">{{erro()}}</div>}
   <section class="metrics" aria-label="Indicadores principais">
     <article><span>Atendimentos hoje</span><strong>{{carregando()?'—':hoje().length}}</strong><small>horários ativos</small></article>

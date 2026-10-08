@@ -101,6 +101,8 @@
                 <td data-label="Profissional">
                   <strong>{{ x.nome }}</strong
                   ><small>{{ x.especialidades || 'Especialidades não informadas' }}</small>
+                  @if(x.gestor){<small>Gestor</small>}
+                  @if(x.vinculoProprio){<small>Sua identidade profissional</small>}
                 </td>
                 <td data-label="Contato">{{ x.telefone || 'Não informado' }}</td>
                 <td data-label="Barbearia">{{ x.barbearia.nome }}</td>
@@ -110,6 +112,7 @@
                   >
                 </td>
                 <td class="actions">
+                  @if(x.podeVincularGestor){<button type="button" [disabled]="salvando()" (click)="vincularMinhaIdentidade(x)">Vincular minha identidade</button>}
                   <button (click)="editar(x)">Editar</button
                   ><button class="danger" (click)="excluir(x)">Excluir</button>
                 </td>

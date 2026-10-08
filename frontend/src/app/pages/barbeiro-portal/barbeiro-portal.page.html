@@ -1,2 +1,42 @@
-<main>@if(carregando()){<div class="empty">Carregando sua agenda…</div>}@else if(dados();as d){<header><div><span class="eyebrow">PAINEL DO PROFISSIONAL</span><h1>Olá, {{d.barbeiro.nome}}.</h1><p>Sua operação de hoje, sem distrações.</p></div></header>@if(erro()){<div class="error">{{erro()}}</div>}<section class="metrics"><article><span>Atendimentos hoje</span><strong>{{hoje().length}}</strong></article><article><span>Próximo atendimento</span><strong>{{proximo()?.dataHora?(proximo()?.dataHora|date:'HH:mm'):'—'}}</strong><small>{{proximo()?.cliente?.nome||'Agenda livre'}}</small></article><article><span>Concluídos</span><strong>{{concluidos()}}</strong></article><article><span>Cancelados</span><strong>{{cancelados()}}</strong></article></section><section class="agenda"><div class="agenda-head"><div><span class="eyebrow">MINHA AGENDA</span><h2>Atendimentos</h2></div><div><input type="date" [value]="data()" (change)="data.set($any($event.target).value)"><select [value]="filtro()" (change)="filtro.set($any($event.target).value)"><option value="todos">Todos os status</option><option value="agendado">Agendado</option><option value="confirmado">Confirmado</option><option value="concluido">Concluído</option><option value="cancelado">Cancelado</option></select></div></div>@if(!lista().length){<div class="empty">Nenhum atendimento para os filtros selecionados.</div>}@for(x of lista();track x._id){<article class="appointment" [class.next]="proximo()?._id===x._id" (click)="selecionado.set(x)"><time>{{x.dataHora|date:'HH:mm'}}<small>{{x.servico.duracao}} min</small></time><div><strong>{{x.cliente.nome}}</strong><span>{{x.servico.nome}}</span></div><b>{{x.status}}</b><button>Ver detalhes</button></article>}</section>}
-</main>@if(selecionado();as x){<div class="sheet-bg" (click)="selecionado.set(null)"><aside (click)="$event.stopPropagation()"><button class="close" (click)="selecionado.set(null)">×</button><span class="eyebrow">ATENDIMENTO</span><h2>{{x.cliente.nome}}</h2><dl><dt>Horário</dt><dd>{{x.dataHora|date:'dd/MM/yyyy, HH:mm'}}</dd><dt>Serviço</dt><dd>{{x.servico.nome}} · {{x.servico.duracao}} min</dd><dt>Contato</dt><dd>{{x.cliente.telefone}}</dd><dt>Observação</dt><dd>{{x.observacoes||'Nenhuma observação.'}}</dd><dt>Status</dt><dd>{{x.status}}</dd></dl><div class="sheet-actions">@if(x.status==='agendado'){<button (click)="alterar(x,'confirmado')">Confirmar</button>}@if(x.status==='confirmado'){<button (click)="alterar(x,'concluido')">Concluir atendimento</button>}@if(x.status==='agendado'||x.status==='confirmado'){<button class="danger" (click)="alterar(x,'cancelado')">Cancelar</button>}</div></aside></div>}
+<main>
+  <header><div><span class="eyebrow">PORTAL DO PROFISSIONAL</span><h1>Minha Agenda</h1>
+    @if(dados(); as d) {<p>{{d.profissional.nome}} · {{d.unidade.nome}}</p><small>Datas da unidade: {{d.unidade.timezone}}</small>}
+  </div><button class="secondary" type="button" (click)="carregar()" [disabled]="carregando() || !!operando()">Atualizar agenda</button></header>
+  @if(erro()) {<p class="error" role="alert">{{erro()}}</p>}
+  @if(sucesso()) {<p class="success" role="status">{{sucesso()}}</p>}
+  @if(carregando()) {<p class="empty" role="status">Carregando sua agenda…</p>}
+  @else if(dados(); as d) {
+    <section class="metrics" aria-label="Resumo da agenda">
+      <article><span>Próximo atendimento</span>
+        @if(d.proximo; as p) {<strong>{{p.dataHora | dataUnidade:(p.timezone || p.barbearia?.timezone)}}</strong><p>{{p.cliente?.nome || 'Cliente não disponível'}}</p><small>{{p.servico?.nome || 'Serviço não disponível'}} · {{p.duracaoMinutos ?? p.servico?.duracao ?? '—'}} min</small><button class="secondary" type="button" (click)="abrirData(p)" [disabled]="!!operando()">Ver data do próximo atendimento</button>}
+        @else {<strong>Agenda livre</strong><p>Nenhum próximo atendimento agendado.</p>}
+      </article>
+      @if(d.emAtendimento; as atual) {<article class="current"><span>Em atendimento</span><strong>{{atual.cliente?.nome || 'Cliente não disponível'}}</strong><p>{{atual.servico?.nome || 'Serviço não disponível'}}</p><button class="secondary" type="button" (click)="abrirData(atual)" [disabled]="!!operando()">Ver atendimento em andamento</button></article>}
+    </section>
+    <section class="agenda" aria-label="Agenda profissional por data">
+      <div class="agenda-head"><h2>{{data() === d.hoje ? 'Agenda de hoje' : 'Atendimentos da data'}}</h2>
+        <div class="date-controls"><button type="button" class="secondary" aria-label="Dia anterior" (click)="deslocarData(-1)" [disabled]="!!operando()">←</button><label>Data<input #dia type="date" [value]="data()" (change)="mudarData(dia.value)" [disabled]="!!operando()"></label><button type="button" class="secondary" aria-label="Próximo dia" (click)="deslocarData(1)" [disabled]="!!operando()">→</button><button type="button" class="secondary" (click)="mudarData('')" [disabled]="!!operando()">Hoje</button></div>
+      </div>
+      @if(!lista().length) {<p class="empty" role="status">Nenhum atendimento para esta data.</p>}
+      @for(x of lista(); track x._id) {
+        <article class="appointment" [class.current]="x.status === 'em_atendimento'">
+          <time>{{x.dataHora | dataUnidade:(x.timezone || x.barbearia?.timezone):'hora'}}<small>{{x.duracaoMinutos ?? x.servico?.duracao ?? '—'}} min</small></time>
+          <div class="appointment-info"><h3>{{x.cliente?.nome || 'Cliente não disponível'}}</h3><p>{{x.servico?.nome || 'Serviço não disponível'}}</p><small>{{x.barbearia?.nome || 'Unidade não registrada'}}</small></div>
+          <span class="badge" [class.cancelled]="x.status === 'cancelado'">{{rotulos[x.status]}}</span>
+          <div class="appointment-actions">
+            @if(x.status === 'agendado' || x.status === 'confirmado') {<button type="button" class="secondary" (click)="alterar(x,'cancelado')" [disabled]="!!operando()">Cancelar atendimento</button>}
+            @if(x.status === 'agendado' || x.status === 'confirmado') {<button type="button" class="primary" (click)="alterar(x,'em_atendimento')" [disabled]="!!operando() || !podeIniciar(x)">{{operando() === x._id ? 'Iniciando…' : 'Iniciar atendimento'}}</button>@if(!podeIniciar(x)){<small>Disponível a partir do horário agendado.</small>}}
+            @if(x.status === 'em_atendimento') {<button type="button" class="primary" (click)="alterar(x,'concluido')" [disabled]="!!operando()">{{operando() === x._id ? 'Concluindo…' : 'Concluir atendimento'}}</button>}
+          </div>
+          <details><summary>Detalhes do atendimento</summary><dl><dt>Telefone</dt><dd>{{x.cliente?.telefone || 'Não informado'}}</dd><dt>Observação do atendimento</dt><dd>{{x.observacoes || 'Nenhuma observação.'}}</dd>
+            @if(x.remarcadoEm){<dt>Remarcado</dt><dd>A data atual já considera a remarcação.</dd>}
+            @if(x.iniciadoEm){<dt>Iniciado em</dt><dd>{{x.iniciadoEm | dataUnidade:(x.timezone || d.unidade.timezone)}}</dd>}
+            @if(x.concluidoEm){<dt>Concluído em</dt><dd>{{x.concluidoEm | dataUnidade:(x.timezone || d.unidade.timezone)}}</dd>}
+          </dl></details>
+          @if(x.remarcadoEm){<small class="rescheduled">Remarcado</small>}
+        </article>
+      }
+      <nav class="pagination" aria-label="Paginação da agenda profissional"><button class="secondary" type="button" [disabled]="pagina() === 1 || !!operando()" (click)="mudarPagina(pagina()-1)">Anterior</button><span>Página {{pagina()}}</span><button class="secondary" type="button" [disabled]="!d.temProxima || !!operando()" (click)="mudarPagina(pagina()+1)">Próxima</button></nav>
+    </section>
+  }
+</main>

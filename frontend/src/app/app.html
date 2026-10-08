@@ -10,7 +10,7 @@
       <nav>
         @if (auth.temPerfil('barbeiro')) {
           <a routerLink="/profissional" routerLinkActive="active">
-            <span class="nav-icon" aria-hidden="true">⌂</span><span>Meu painel</span>
+            <span class="nav-icon" aria-hidden="true">⌂</span><span>Minha Agenda</span>
           </a>
         } @else {
           <a routerLink="/dashboard" routerLinkActive="active">
@@ -34,6 +34,9 @@
           </a>
         }
         @if (auth.temPerfil('admin')) {
+          @if (portal.vinculoProfissional()) {
+            <a routerLink="/profissional" routerLinkActive="active"><span class="nav-icon" aria-hidden="true">✂</span><span>Minha Agenda</span></a>
+          }
           <a routerLink="/minha-barbearia" routerLinkActive="active">
             <span class="nav-icon" aria-hidden="true">⌂</span><span>Minha Barbearia</span>
           </a>
@@ -93,7 +96,7 @@
       <div>
         <button class="cancel" type="button" (click)="confirmacao.responder(false)">Cancelar</button
         ><button class="delete" type="button" (click)="confirmacao.responder(true)">
-          Sim, excluir
+          {{confirmacao.acao()}}
         </button>
       </div>
     </section>

@@ -1,5 +1,8 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
+import { catchError, of, tap } from 'rxjs';
+import { AgendaProfissional, VinculoProfissional } from '../models/agenda-profissional.model';
+import { StatusAgendamento } from '../models/agendamento.model';
 import { Agendamento } from '../models/agendamento.model';
 import { Barbeiro } from '../models/barbeiro.model';
 import { Cliente } from '../models/cliente.model';
@@ -12,11 +15,12 @@ export interface ReservaPayload { barbearia: string; barbeiro: string; servico: 
 export interface HistoricoCliente { itens: Agendamento[]; pagina: number; limite: number; temProxima: boolean; }
 export type ClientePerfil = Pick<Cliente, '_id' | 'nome' | 'telefone' | 'email'> & { favorita: boolean; endereco?: Partial<Endereco> };
 export interface AreaCliente { cliente: ClientePerfil; politicaCancelamento: string; servicos: Servico[]; barbeiros: Barbeiro[]; agendamentos: Agendamento[]; pagina?: number; temProxima?: boolean; }
-export interface AreaBarbeiro { barbeiro: Barbeiro; agendamentos: Agendamento[]; }
+export type AreaBarbeiro = AgendaProfissional;
 export interface ProfissionalCatalogo { _id: string; nome: string; especialidades: string; barbearia: string; }
 
 @Injectable({ providedIn: 'root' })
 export class PortalService {
+  readonly vinculoProfissional = signal<VinculoProfissional | null>(null);
   private readonly url = 'http://localhost:3000/api/portal';
   constructor(private http: HttpClient) {}
   cliente(visao: AbaCliente = 'inicio', pagina = 1) { return this.http.get<AreaCliente>(`${this.url}/cliente`, { params: { visao, pagina } }); }
@@ -34,6 +38,13 @@ export class PortalService {
   }
   agendar(d: ReservaPayload) { return this.http.post<Agendamento>(`${this.url}/cliente/agendamentos`, d); }
   cancelar(id: string) { return this.http.patch(`${this.url}/cliente/agendamentos/${id}/cancelar`, {}); }
-  barbeiro() { return this.http.get<AreaBarbeiro>(`${this.url}/barbeiro`); }
-  alterarStatus(id: string, status: string) { return this.http.patch<Agendamento>(`${this.url}/barbeiro/agendamentos/${id}/status`, { status }); }
+  verificarVinculo() {
+    return this.http.get<VinculoProfissional>(`${this.url}/profissional/vinculo`).pipe(catchError(() => of(null)), tap(v => this.vinculoProfissional.set(v)));
+  }
+  barbeiro(data = '', pagina = 1) {
+    let params = new HttpParams().set('pagina', pagina);
+    if (data) params = params.set('data', data);
+    return this.http.get<AreaBarbeiro>(`${this.url}/barbeiro`, { params });
+  }
+  alterarStatus(id: string, status: StatusAgendamento) { return this.http.patch<{ _id: string; status: StatusAgendamento }>(`${this.url}/barbeiro/agendamentos/${encodeURIComponent(id)}/status`, { status }); }
 }

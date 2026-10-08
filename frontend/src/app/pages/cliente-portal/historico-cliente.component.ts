@@ -6,6 +6,7 @@ import { finalize } from 'rxjs';
 import { Agendamento } from '../../models/agendamento.model';
 import { DataUnidadePipe } from '../../pipes/data-unidade.pipe';
 import { PortalService } from '../../services/portal.service';
+import { rotulosAtendimento } from '../../models/agenda-profissional.model';
 
 @Component({
   selector: 'app-historico-cliente', imports: [CurrencyPipe, DataUnidadePipe],
@@ -45,7 +46,7 @@ export class HistoricoClienteComponent implements OnInit {
   readonly temProxima = signal(false);
   readonly carregando = signal(false);
   readonly erro = signal('');
-  readonly rotulos = { agendado: 'Agendado', confirmado: 'Confirmado', concluido: 'Concluído', cancelado: 'Cancelado' };
+  readonly rotulos = rotulosAtendimento;
   ngOnInit(): void { this.carregar(1); }
   carregar(pagina: number): void {
     if (this.carregando()) return;

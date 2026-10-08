@@ -5,6 +5,7 @@ import { finalize } from 'rxjs';
 import { Barbeiro, BarbeiroPayload, BarbeariaResumo } from '../../models/barbeiro.model';
 import { BarbeiroService } from '../../services/barbeiro.service';
 import { ConfirmacaoService } from '../../services/confirmacao.service';
+import { PortalService } from '../../services/portal.service';
 @Component({
   selector: 'app-barbeiros-page',
   imports: [ReactiveFormsModule, RouterLink, RouterLinkActive],
@@ -44,6 +45,7 @@ export class BarbeirosPage implements OnInit {
     private readonly fb: FormBuilder,
     private readonly api: BarbeiroService,
     private readonly confirmacao: ConfirmacaoService,
+    private readonly portal: PortalService,
   ) {
     this.form = this.fb.nonNullable.group({
       nome: ['', [Validators.required, Validators.maxLength(100)]],
@@ -124,6 +126,15 @@ export class BarbeirosPage implements OnInit {
         this.mensagem.set('Barbeiro excluído.');
       },
       error: (e) => this.erro.set(this.extrair(e)),
+    });
+  }
+  async vincularMinhaIdentidade(x: Barbeiro): Promise<void> {
+    if (this.salvando()) return;
+    this.salvando.set(true);
+    if (!await this.confirmacao.pedir(`O cadastro de “${x.nome}” representa você? Sua identidade de gestor será vinculada a este profissional para usar Minha Agenda.`, 'Vincular minha identidade', 'Sim, vincular')) { this.salvando.set(false); return; }
+    this.api.vincularGestor(x._id).pipe(finalize(() => this.salvando.set(false))).subscribe({
+      next: r => { this.mensagem.set(r.mensagem); this.carregar(); this.portal.verificarVinculo().subscribe(); },
+      error: e => this.erro.set(this.extrair(e))
     });
   }
   invalido(c: keyof typeof this.form.controls): boolean {
