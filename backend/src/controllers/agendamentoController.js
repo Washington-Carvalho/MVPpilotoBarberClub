@@ -125,6 +125,7 @@ export async function excluir(req, res, next) {
   try {
     await comTravaAgenda(async () => {
       const atual = await agendamentoAutorizado(req.params.id, req.usuario);
+      if (atual.status === 'concluido') throw erroContexto(409, 'Atendimentos concluídos devem ser preservados para histórico e fidelidade.');
       const resultado = await Agendamento.deleteOne({ _id: atual._id, updatedAt: atual.updatedAt ?? { $exists: false } });
       if (!resultado.deletedCount) throw erroContexto(409, 'O agendamento foi alterado. Recarregue a agenda.');
       await liberarIntervalo(atual._id);

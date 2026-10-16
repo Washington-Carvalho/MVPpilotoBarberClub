@@ -11,6 +11,7 @@ import { comTravaAgenda } from './travaAgenda.js';
 import { consultarOcupados, conflitoDoIntervalo, liberarIntervalo, reservarIntervalo, STATUS_ATIVOS, STATUS_REMARCAVEIS } from './disponibilidadeAgenda.js';
 import { contextoProfissional, validarDonoProfissional } from './agendaProfissional.js';
 import { validarExpediente } from './tempoAgenda.js';
+import { processarCredito } from './fidelidade.js';
 
 export const popularAgenda = [
   { path: 'cliente', select: 'nome telefone' }, { path: 'barbeiro', select: 'nome especialidades' },
@@ -105,7 +106,7 @@ export async function salvarAgendamento({ usuario, cliente, body, id }) {
 export const TRANSICOES = { agendado: ['confirmado', 'em_atendimento', 'cancelado'], confirmado: ['em_atendimento', 'cancelado'], em_atendimento: ['concluido'], concluido: [], cancelado: [] };
 
 export async function mudarStatus({ usuario, cliente, id, status, observacoes, pessoal = false }) {
-  return comTravaAgenda(async () => {
+  const resultado = await comTravaAgenda(async () => {
     const contexto = pessoal ? await contextoProfissional(usuario) : null;
     const atual = await agendamentoAutorizado(id, usuario, cliente);
     if (contexto) validarDonoProfissional(atual, contexto.profissional);
@@ -115,7 +116,7 @@ export async function mudarStatus({ usuario, cliente, id, status, observacoes, p
       if (new Date(atual.dataHora).getTime() > Date.now()) throw erroContexto(422, 'Aguarde o horário agendado para iniciar o atendimento.');
       if (await Agendamento.exists({ _id: { $ne: atual._id }, status: 'em_atendimento', $or: [{ barbeiro: atual.barbeiro }, { cliente: atual.cliente }] })) throw erroContexto(409, 'O profissional ou cliente já está em atendimento.');
     }
-    const timestamps = status === 'em_atendimento' ? { iniciadoEm: new Date() } : status === 'concluido' ? { concluidoEm: new Date() } : {};
+    const timestamps = status === 'em_atendimento' ? { iniciadoEm: new Date() } : status === 'concluido' ? { concluidoEm: new Date(), fidelidade: { estado: atual.barbearia ? 'pendente' : 'ignorado' } } : {};
     const novo = await Agendamento.findOneAndUpdate({ _id: atual._id, status: atual.status, updatedAt: atual.updatedAt ?? { $exists: false } }, {
       $set: { ...(status ? { status } : {}), ...timestamps, ...(observacoes !== undefined ? { observacoes } : {}) },
       ...(status ? { $push: { historico: { status, autor: usuario.email, acao: 'status' } } } : {})
@@ -124,4 +125,8 @@ export async function mudarStatus({ usuario, cliente, id, status, observacoes, p
     if (!STATUS_ATIVOS.includes(novo.status)) await liberarIntervalo(atual._id);
     return novo;
   });
+  if (status === 'concluido' && resultado.barbearia) {
+    try { await processarCredito(resultado._id); } catch { /* Pendência durável; recuperação pelo gestor, sem desfazer atendimento. */ }
+  }
+  return resultado;
 }

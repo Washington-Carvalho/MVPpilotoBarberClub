@@ -15,12 +15,14 @@ const agendamentoSchema = new mongoose.Schema({
   status: { type: String, enum: ['agendado', 'confirmado', 'em_atendimento', 'concluido', 'cancelado'], default: 'agendado' },
   iniciadoEm: { type: Date, default: null },
   concluidoEm: { type: Date, default: null },
+  fidelidade: { type: new mongoose.Schema({ estado: { type: String, enum: ['pendente', 'processado', 'ignorado'] } }, { _id: false }), default: null, select: false },
   observacoes: { type: String, trim: true, maxlength: 500, default: '' },
   historico: [{ status: String, autor: String, acao: String, dataAnterior: Date, barbeariaAnterior: mongoose.Schema.Types.ObjectId, barbeiroAnterior: mongoose.Schema.Types.ObjectId, servicoAnterior: mongoose.Schema.Types.ObjectId, data: { type: Date, default: Date.now } }]
 }, { timestamps: true, versionKey: false });
 
 agendamentoSchema.index({ cliente: 1, status: 1, dataHora: -1 });
 agendamentoSchema.index({ barbeiro: 1, status: 1, dataHora: 1 });
+agendamentoSchema.index({ barbearia: 1, 'fidelidade.estado': 1, concluidoEm: 1 });
 agendamentoSchema.set('toJSON', { transform: (_documento, retorno) => { delete retorno.operacaoAgenda; return retorno; } });
 
 export const Agendamento = mongoose.model('Agendamento', agendamentoSchema);

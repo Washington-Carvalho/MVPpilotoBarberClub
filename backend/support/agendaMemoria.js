@@ -7,6 +7,7 @@ import { Barbeiro } from '../src/models/Barbeiro.js';
 import { Barbearia } from '../src/models/Barbearia.js';
 import { Cliente } from '../src/models/Cliente.js';
 import { Servico } from '../src/models/Servico.js';
+import { ProgramaFidelidade } from '../src/models/ProgramaFidelidade.js';
 
 export const id = () => new mongoose.Types.ObjectId();
 const igual = (a, b) => String(a) === String(b);
@@ -69,6 +70,13 @@ export function simularAgenda(t) {
   t.mock.method(Agendamento, 'findById', chave => query(agendas.has(String(chave)) ? documento(agendas.get(String(chave))) : null));
   t.mock.method(Agendamento, 'find', filtro => ({ populate: async () => [...agendas.values()].filter(x => corresponde(x, filtro)).map(x => ({ ...x, servico: cadastroServico })) }));
   t.mock.method(Agendamento, 'create', salvar);
+  t.mock.method(ProgramaFidelidade, 'findOne', () => ({ sort: async () => null }));
+  t.mock.method(Agendamento, 'updateOne', async (filtro, dados) => {
+    const item = agendas.get(String(filtro._id));
+    if (item?.fidelidade?.estado !== filtro['fidelidade.estado']) return { modifiedCount: 0 };
+    item.fidelidade.estado = dados.$set['fidelidade.estado'];
+    return { modifiedCount: 1 };
+  });
   t.mock.method(Agendamento, 'findOneAndUpdate', async (filtro, dados) => {
     const original = agendas.get(String(filtro._id));
     if (!original || !corresponde(original, filtro)) return null;
