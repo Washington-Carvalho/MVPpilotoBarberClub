@@ -35,6 +35,7 @@
       }
     </header>
     @if (aba() === 'inicio') {
+      <p><a routerLink="/fidelidade">☆ Minha Fidelidade — acompanhe seus pontos e benefícios</a></p>
       <section class="next"><span>PRÓXIMO AGENDAMENTO</span>@if(proximos()[0]; as p) {<strong>{{p.dataHora | dataUnidade:(p.timezone || p.barbearia?.timezone)}} · {{p.servico?.nome || 'Serviço não disponível'}}</strong><small>com {{p.barbeiro?.nome || 'Profissional não disponível'}}</small>} @else {<strong>Nenhum horário marcado</strong><small>Escolha um serviço para começar.</small>}</section>
       <section class="catalogue" aria-labelledby="catalogue-title">
         <h2 id="catalogue-title">Barbearias</h2>

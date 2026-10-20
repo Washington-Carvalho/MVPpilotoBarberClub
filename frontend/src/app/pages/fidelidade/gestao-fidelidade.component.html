@@ -1,0 +1,53 @@
+<button type="button" [disabled]="carregando() || salvando()" (click)="carregar()">Atualizar dados</button>
+@if(carregando()) {<p role="status">Carregando programa e participantes…</p>}
+@if(salvando()) {<p role="status">Processando operação…</p>}
+@if(erro()) {<p class="erro" role="alert">{{erro()}}</p>}
+@if(sucesso()) {<p class="sucesso" role="status">{{sucesso()}}</p>}
+@if(dados(); as d) {
+  @if(gestor) {
+    <section class="cartao"><h2>Configuração do programa</h2>
+      <p>As alterações valem para novas conclusões. Créditos já registrados mantêm seus valores. O benefício atual e sua meta serão usados nos próximos resgates.</p>
+      <form [formGroup]="form" (ngSubmit)="salvar()">
+        <fieldset [disabled]="salvando() || carregando()"><legend class="sr-only">Regras do programa</legend>
+          <label class="check"><input type="checkbox" formControlName="ativo"> Programa ativo</label>
+          <label>Nome do programa<input formControlName="nome" maxlength="100"></label>
+          <div class="dupla">
+            <label>Pontos por atendimento<input type="number" min="1" max="1000" step="1" formControlName="pontosPorAtendimento"></label>
+            <label>Pontos por recompensa<input type="number" min="1" max="1000000" step="1" formControlName="pontosParaRecompensa"></label>
+          </div>
+          <label>Benefício<textarea formControlName="beneficio" maxlength="500" rows="3"></textarea></label>
+          <button class="principal" type="submit">Salvar programa</button>
+        </fieldset>
+      </form>
+      <p><small>Versão {{d.programa.versao}} · Pontos sem expiração nesta etapa.</small></p>
+      @if(d.pendentes) {<div class="aviso"><p>{{d.pendentes}} crédito(s) pendente(s) de processamento.</p><button type="button" [disabled]="salvando() || carregando()" (click)="recuperar()">Reprocessar até 50 pendências</button></div>}
+    </section>
+  } @else {<section class="cartao"><h2>{{d.programa.nome}}</h2><p>{{d.programa.beneficio}} · {{d.programa.pontosParaRecompensa}} pontos</p></section>}
+  @if(!d.programa.ativo || !d.unidade.ativo) {<p class="aviso">Programa indisponível para resgates. O histórico está preservado.</p>}
+  <section class="cartao"><h2>Clientes participantes</h2>
+    @if(!participantes().itens.length) {<p>Nenhum participante nesta unidade.</p>}
+    <div class="participantes">
+      @for(c of participantes().itens; track c._id) {
+        <article class="participante"><div><h3>{{c.nome}}</h3><p>{{c.saldo}} pontos · {{recompensas(c)}} recompensa(s)</p></div>
+          <button type="button" class="principal" [disabled]="!recompensas(c) || salvando() || carregando()" (click)="resgatar(c)">Confirmar resgate</button>
+        </article>
+      }
+    </div>
+    <nav class="paginacao" aria-label="Páginas de participantes"><button [disabled]="participantes().pagina === 1 || carregando() || salvando()" (click)="carregar(participantes().pagina - 1, movimentos().pagina)">Anteriores</button><span>Página {{participantes().pagina}}</span><button [disabled]="!participantes().temProxima || carregando() || salvando()" (click)="carregar(participantes().pagina + 1, movimentos().pagina)">Próximos</button></nav>
+    @if(gestor && participantes().itens.length) {
+      <details><summary>Ajuste autorizado de pontos</summary>
+        <form [formGroup]="ajuste" (ngSubmit)="ajustar()"><fieldset [disabled]="salvando() || carregando()"><legend>Correção com justificativa</legend>
+          <label>Cliente desta página<select formControlName="cliente"><option value="">Selecione</option>@for(c of participantes().itens; track c._id) {<option [value]="c._id">{{c.nome}}</option>}</select></label>
+          <label>Pontos (positivo ou negativo)<input type="number" step="1" min="-1000000" max="1000000" formControlName="pontos"></label>
+          <label>Justificativa<textarea formControlName="descricao" minlength="5" maxlength="500"></textarea></label>
+          <button type="submit">Registrar ajuste</button>
+        </fieldset></form>
+      </details>
+    }
+  </section>
+  <section class="cartao"><h2>Créditos, resgates e ajustes</h2>
+    @if(!movimentos().itens.length) {<p>Nenhuma movimentação nesta unidade.</p>}
+    <app-extrato-fidelidade [itens]="movimentos().itens" />
+    <nav class="paginacao" aria-label="Páginas do extrato"><button [disabled]="movimentos().pagina === 1 || carregando() || salvando()" (click)="carregar(participantes().pagina, movimentos().pagina - 1)">Anteriores</button><span>Página {{movimentos().pagina}}</span><button [disabled]="!movimentos().temProxima || carregando() || salvando()" (click)="carregar(participantes().pagina, movimentos().pagina + 1)">Próximos</button></nav>
+  </section>
+}

@@ -3,7 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription, distinctUntilChanged, finalize, map } from 'rxjs';
 import { Agendamento } from '../../models/agendamento.model';
 import { BarbeariaPublica } from '../../models/catalogo.model';
@@ -15,7 +15,7 @@ import { coordenadasValidas, enderecoBarbearia, pesquisarBarbearias, resumoExped
 import { DataUnidadePipe } from '../../pipes/data-unidade.pipe';
 import { HistoricoClienteComponent } from './historico-cliente.component';
 
-@Component({ selector: 'app-cliente-portal', imports: [CurrencyPipe, DataUnidadePipe, DecimalPipe, ReactiveFormsModule, HistoricoClienteComponent], templateUrl: './cliente-portal.page.html', styleUrl: './cliente-portal.page.scss' })
+@Component({ selector: 'app-cliente-portal', imports: [RouterLink, CurrencyPipe, DataUnidadePipe, DecimalPipe, ReactiveFormsModule, HistoricoClienteComponent], templateUrl: './cliente-portal.page.html', styleUrl: './cliente-portal.page.scss' })
 export class ClientePortalPage implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private requisicao?: Subscription;
