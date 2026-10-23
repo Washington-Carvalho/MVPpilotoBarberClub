@@ -17,7 +17,7 @@ const horario = '2099-05-11T13:00:00.000Z';
 const atendimento: Agendamento = { _id: '000000000000000000000010', barbearia: unidade(a, 'Unidade A'), cliente: area.cliente, barbeiro: profissional(a), servico: area.servicos[0], dataHora: horario, status: 'agendado', observacoes: 'Preferência', createdAt: horario, updatedAt: horario };
 
 describe('Agendamento multiunidade', () => {
-  const api = { cliente: vi.fn(), catalogo: vi.fn(), profissionais: vi.fn(), horarios: vi.fn(), agendar: vi.fn(), remarcar: vi.fn(), agendamento: vi.fn() };
+  const api = { cliente: vi.fn(), catalogo: vi.fn(), profissionais: vi.fn(), horarios: vi.fn(), agendar: vi.fn(), remarcar: vi.fn(), agendamento: vi.fn(), cobertura: vi.fn() };
   beforeEach(async () => {
     vi.resetAllMocks();
     api.cliente.mockReturnValue(of(area));
@@ -27,6 +27,7 @@ describe('Agendamento multiunidade', () => {
     api.agendar.mockReturnValue(of({}));
     api.remarcar.mockReturnValue(of(atendimento));
     api.agendamento.mockReturnValue(of(atendimento));
+    api.cobertura.mockReturnValue(of({ cobertura: { assinatura: 'assinatura', periodo: 'periodo' }, nome: 'Plano escolhido' }));
     await TestBed.configureTestingModule({ imports: [ClientePortalPage], providers: [provideRouter([{ path: 'cliente', component: ClientePortalPage }]), { provide: PortalService, useValue: api }, { provide: AuthService, useValue: { sair: vi.fn() } }] }).compileComponents();
   });
   async function abrir(id = '') {
@@ -41,6 +42,25 @@ describe('Agendamento multiunidade', () => {
     page.form.controls.data.setValue('2099-05-11');
     page.form.controls.dataHora.setValue(horario);
   }
+
+  it('cobertura é consultada sem seleção automática e enviada somente por escolha explícita', async () => {
+    const { page } = await abrir(a); completar(page); page.consultarCobertura();
+    expect(page.usarAssinatura()).toBe(false); expect(page.cobertura()?.nome).toBe('Plano escolhido');
+    page.usarAssinatura.set(true); page.confirmar();
+    expect(api.agendar).toHaveBeenCalledWith(expect.objectContaining({ assinatura: 'assinatura' }));
+  });
+  it('trocar horário e remarcar exigem nova seleção de cobertura', async () => {
+    const { page } = await abrir(a); completar(page); page.consultarCobertura(); page.usarAssinatura.set(true);
+    page.form.controls.dataHora.setValue('2099-05-11T14:00:00.000Z');
+    expect(page.usarAssinatura()).toBe(false); expect(page.cobertura()).toBeNull();
+    page.iniciarRemarcacao(atendimento); expect(page.usarAssinatura()).toBe(false);
+  });
+  it('falha na consulta de cobertura não bloqueia agendamento avulso', async () => {
+    api.cobertura.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 503 })));
+    const { page } = await abrir(a); completar(page); page.consultarCobertura();
+    expect(page.erroCobertura()).toContain('Não foi possível'); expect(page.podeConfirmar()).toBe(true);
+    page.confirmar(); expect(api.agendar.mock.calls[0][0]).not.toHaveProperty('assinatura');
+  });
 
   it('Remarcar da Agenda reutiliza formulário, exclui o próprio intervalo e atualiza o mesmo ID', async () => {
     api.cliente.mockReturnValue(of({ ...area, agendamentos: [atendimento] }));

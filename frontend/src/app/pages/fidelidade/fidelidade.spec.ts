@@ -10,7 +10,7 @@ import { MinhaFidelidadeComponent } from './minha-fidelidade.component';
 import { GestaoFidelidadeComponent } from './gestao-fidelidade.component';
 import { FidelidadePage } from './fidelidade.page';
 
-const programa: ProgramaFidelidade = { versao: 1, ativo: true, nome: 'Clube Centro', pontosPorAtendimento: 1, pontosParaRecompensa: 10, beneficio: 'Corte de cortesia' };
+const programa: ProgramaFidelidade = { versao: 1, ativo: true, assinaturaGeraPontos: false, nome: 'Clube Centro', pontosPorAtendimento: 1, pontosParaRecompensa: 10, beneficio: 'Corte de cortesia' };
 const unidade = { _id: 'u', nome: 'Centro', ativo: true };
 const movimento = { _id: 'm', tipo: 'credito' as const, pontos: 7, data: '2026-10-16T12:00:00Z', descricao: 'Atendimentos concluídos', programaVersao: 1 };
 const dados: MinhaFidelidade = { unidade, programa, saldo: 7, versaoSaldo: '1', extrato: { itens: [movimento], pagina: 1, temProxima: false } };
