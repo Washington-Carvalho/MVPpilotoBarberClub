@@ -10,6 +10,7 @@
       <form [formGroup]="form" (ngSubmit)="salvar()">
         <fieldset [disabled]="salvando() || carregando()"><legend class="sr-only">Regras do programa</legend>
           <label class="check"><input type="checkbox" formControlName="ativo"> Programa ativo</label>
+          <label class="check"><input type="checkbox" formControlName="assinaturaGeraPontos"> Atendimentos cobertos por assinatura também geram pontos</label>
           <label>Nome do programa<input formControlName="nome" maxlength="100"></label>
           <div class="dupla">
             <label>Pontos por atendimento<input type="number" min="1" max="1000" step="1" formControlName="pontosPorAtendimento"></label>

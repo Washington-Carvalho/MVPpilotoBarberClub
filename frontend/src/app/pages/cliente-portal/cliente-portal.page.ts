@@ -14,6 +14,7 @@ import { ConfirmacaoService } from '../../services/confirmacao.service';
 import { coordenadasValidas, enderecoBarbearia, pesquisarBarbearias, resumoExpediente } from '../../utils/localizacao';
 import { DataUnidadePipe } from '../../pipes/data-unidade.pipe';
 import { HistoricoClienteComponent } from './historico-cliente.component';
+import { CoberturaPlano, erroPlanos } from '../../services/assinaturas.service';
 
 @Component({ selector: 'app-cliente-portal', imports: [RouterLink, CurrencyPipe, DataUnidadePipe, DecimalPipe, ReactiveFormsModule, HistoricoClienteComponent], templateUrl: './cliente-portal.page.html', styleUrl: './cliente-portal.page.scss' })
 export class ClientePortalPage implements OnInit {
@@ -22,6 +23,11 @@ export class ClientePortalPage implements OnInit {
   private requisicaoProfissionais?: Subscription;
   private requisicaoHorarios?: Subscription;
   private requisicaoRemarcacao?: Subscription;
+  private requisicaoCobertura?: Subscription;
+  readonly cobertura = signal<CoberturaPlano | null>(null);
+  readonly usarAssinatura = signal(false);
+  readonly carregandoCobertura = signal(false);
+  readonly erroCobertura = signal('');
   private remarcacaoPendente = '';
   readonly remarcando = signal<Agendamento | null>(null);
   readonly carregandoRemarcacao = signal(false);
@@ -93,7 +99,7 @@ export class ClientePortalPage implements OnInit {
       this.invalidarHorarios(); this.atualizarControles();
     });
     this.form.controls.data.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.buscarHorarios());
-    this.form.controls.dataHora.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.atualizarControles());
+    this.form.controls.dataHora.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => { this.limparCobertura(); this.atualizarControles(); });
   }
 
   ngOnInit(): void {
@@ -228,6 +234,7 @@ export class ClientePortalPage implements OnInit {
   }
 
   private invalidarHorarios(): void {
+    this.limparCobertura();
     this.requisicaoHorarios?.unsubscribe();
     this.horarios.set([]); this.form.controls.dataHora.setValue('', { emitEvent: false });
     this.consultouHorarios.set(false); this.erroHorarios.set(''); this.carregandoHorarios.set(false);
@@ -263,7 +270,16 @@ export class ClientePortalPage implements OnInit {
   podeConfirmar(): boolean {
     return this.form.valid && !!this.unidadeSelecionada() && !!this.servicoSelecionado() && !!this.barbeiroSelecionado()
       && !!this.form.controls.data.value && this.horarios().includes(this.form.controls.dataHora.value)
-      && !this.carregandoHorarios() && !this.carregandoProfissionais() && !this.carregandoRemarcacao() && !this.erroRemarcacao() && !this.salvando();
+      && !this.carregandoCobertura() && !this.carregandoHorarios() && !this.carregandoProfissionais() && !this.carregandoRemarcacao() && !this.erroRemarcacao() && !this.salvando();
+  }
+
+  private limparCobertura(): void {
+    this.requisicaoCobertura?.unsubscribe(); this.cobertura.set(null); this.usarAssinatura.set(false); this.erroCobertura.set(''); this.carregandoCobertura.set(false);
+  }
+  consultarCobertura(): void {
+    if(this.carregandoCobertura() || !this.form.controls.dataHora.value) return;
+    const v = this.form.getRawValue(); this.carregandoCobertura.set(true); this.erroCobertura.set('');
+    this.requisicaoCobertura = this.api.cobertura(v.barbearia, v.servico, v.dataHora).pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.carregandoCobertura.set(false))).subscribe({ next: r => this.cobertura.set(r), error: e => this.erroCobertura.set(erroPlanos(e)) });
   }
 
   confirmar(): void {
@@ -271,7 +287,8 @@ export class ClientePortalPage implements OnInit {
     this.salvando.set(true);
     this.erro.set(''); this.sucesso.set('');
     const v = this.form.getRawValue();
-    const payload = { barbearia: v.barbearia, barbeiro: v.barbeiro, servico: v.servico, dataHora: v.dataHora, observacoes: v.observacoes };
+    const assinatura = this.usarAssinatura() ? this.cobertura()?.cobertura?.assinatura : undefined;
+    const payload = { barbearia: v.barbearia, barbeiro: v.barbeiro, servico: v.servico, dataHora: v.dataHora, observacoes: v.observacoes, ...(assinatura ? { assinatura } : {}) };
     const atual = this.remarcando();
     const consulta = atual ? this.api.remarcar(atual._id, { ...payload, versao: atual.updatedAt }) : this.api.agendar(payload);
     consulta.pipe(finalize(() => this.salvando.set(false))).subscribe({

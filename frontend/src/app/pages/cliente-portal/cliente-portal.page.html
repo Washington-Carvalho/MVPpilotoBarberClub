@@ -36,6 +36,7 @@
     </header>
     @if (aba() === 'inicio') {
       <p><a routerLink="/fidelidade">☆ Minha Fidelidade — acompanhe seus pontos e benefícios</a></p>
+      <p><a routerLink="/planos">◇ Meus Planos — assinaturas e benefícios por unidade</a></p>
       <section class="next"><span>PRÓXIMO AGENDAMENTO</span>@if(proximos()[0]; as p) {<strong>{{p.dataHora | dataUnidade:(p.timezone || p.barbearia?.timezone)}} · {{p.servico?.nome || 'Serviço não disponível'}}</strong><small>com {{p.barbeiro?.nome || 'Profissional não disponível'}}</small>} @else {<strong>Nenhum horário marcado</strong><small>Escolha um serviço para começar.</small>}</section>
       <section class="catalogue" aria-labelledby="catalogue-title">
         <h2 id="catalogue-title">Barbearias</h2>
@@ -100,6 +101,14 @@
               <fieldset><legend>Horários disponíveis</legend><div class="slots">@for (h of horarios(); track h) {<label><input type="radio" name="dataHora" formControlName="dataHora" [value]="h"><span>{{h | dataUnidade:unidadeSelecionada()?.timezone:'hora'}}</span></label>}</div></fieldset>
             } @else if (consultouHorarios()) { <p class="empty" role="status">Nenhum horário disponível para esta data.</p> }
             <label for="agendar-observacao">Observação para o profissional<textarea id="agendar-observacao" formControlName="observacoes" maxlength="500" rows="3" placeholder="Opcional"></textarea></label>
+            @if(form.controls.dataHora.value) {
+              <section aria-label="Cobertura por assinatura"><h3>Usar um plano?</h3><button type="button" [disabled]="carregandoCobertura() || salvando()" (click)="consultarCobertura()">Consultar meus benefícios</button>
+              @if(carregandoCobertura()) {<p role="status">Consultando cobertura…</p>}
+              @if(erroCobertura()) {<p role="alert">{{erroCobertura()}}</p>}
+              @if(cobertura(); as c) {@if(c.cobertura) {<label><input type="checkbox" #usar [checked]="usarAssinatura()" (change)="usarAssinatura.set(usar.checked)" [disabled]="salvando()">Usar {{c.nome}} neste atendimento</label><p>Não reserva nem consome benefício agora. A cobertura será validada novamente na conclusão, dentro da vigência e do saldo disponível.</p>} @else {<p>{{c.mensagem || 'Não há assinatura com cobertura para este horário.'}}</p>}}
+              @if(remarcando()) {<p>Ao remarcar, escolha novamente a cobertura; sem seleção, o atendimento fica avulso.</p>}
+              </section>
+            }
           </fieldset>
           @if (unidadeSelecionada(); as u) {
             <div class="review" aria-label="Resumo do agendamento"><strong>Resumo do agendamento</strong><span>{{u.nome}}</span><address>{{formatarEndereco(u)}}</address>

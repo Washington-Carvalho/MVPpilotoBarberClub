@@ -9,9 +9,10 @@ import { Cliente } from '../models/cliente.model';
 import { Servico } from '../models/servico.model';
 import { Endereco } from '../models/endereco.model';
 import { BarbeariaPublica } from '../models/catalogo.model';
+import { CoberturaPlano } from './assinaturas.service';
 
 export type AbaCliente = 'inicio' | 'perfil' | 'agenda' | 'agendar' | 'historico';
-export interface ReservaPayload { barbearia: string; barbeiro: string; servico: string; dataHora: string; observacoes: string; }
+export interface ReservaPayload { barbearia: string; barbeiro: string; servico: string; dataHora: string; observacoes: string; assinatura?: string; }
 export interface HistoricoCliente { itens: Agendamento[]; pagina: number; limite: number; temProxima: boolean; }
 export type ClientePerfil = Pick<Cliente, '_id' | 'nome' | 'telefone' | 'email'> & { favorita: boolean; endereco?: Partial<Endereco> };
 export interface AreaCliente { cliente: ClientePerfil; politicaCancelamento: string; servicos: Servico[]; barbeiros: Barbeiro[]; agendamentos: Agendamento[]; pagina?: number; temProxima?: boolean; }
@@ -37,6 +38,7 @@ export class PortalService {
     return this.http.get<string[]>(`${this.url}/cliente/horarios`, { params });
   }
   agendar(d: ReservaPayload) { return this.http.post<Agendamento>(`${this.url}/cliente/agendamentos`, d); }
+  cobertura(unidade: string, servico: string, dataHora: string) { return this.http.get<CoberturaPlano>(`http://localhost:3000/api/assinaturas/${unidade}/cobertura`, { params: { servico, dataHora } }); }
   cancelar(id: string) { return this.http.patch(`${this.url}/cliente/agendamentos/${id}/cancelar`, {}); }
   verificarVinculo() {
     return this.http.get<VinculoProfissional>(`${this.url}/profissional/vinculo`).pipe(catchError(() => of(null)), tap(v => this.vinculoProfissional.set(v)));

@@ -8,6 +8,7 @@
 
       <div class="nav-label">MENU PRINCIPAL</div>
       <nav>
+        @if (auth.temPerfil('admin')) {<a routerLink="/planos" routerLinkActive="active"><span class="nav-icon" aria-hidden="true">◇</span><span>Planos e assinaturas</span></a>}
         @if (auth.temPerfil('admin', 'barbeiro')) {
           <a routerLink="/fidelidade" routerLinkActive="active"><span class="nav-icon" aria-hidden="true">☆</span><span>Fidelidade</span></a>
         }

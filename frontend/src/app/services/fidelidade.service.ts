@@ -2,7 +2,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 
 export interface UnidadeFidelidade { _id: string; nome: string; ativo: boolean }
-export interface ProgramaFidelidade { versao: number; ativo: boolean; nome: string; pontosPorAtendimento: number; pontosParaRecompensa: number; beneficio: string }
+export interface ProgramaFidelidade { versao: number; ativo: boolean; assinaturaGeraPontos?: boolean; nome: string; pontosPorAtendimento: number; pontosParaRecompensa: number; beneficio: string }
 export interface MovimentoFidelidade { _id: string; tipo: 'credito' | 'resgate' | 'ajuste'; pontos: number; data: string; descricao: string; programaVersao?: number; cliente?: { _id: string; nome: string } | null }
 export interface PaginaFidelidade<T> { itens: T[]; pagina: number; temProxima: boolean }
 export interface MinhaFidelidade { unidade: UnidadeFidelidade; programa: ProgramaFidelidade; saldo: number; versaoSaldo: string; extrato: PaginaFidelidade<MovimentoFidelidade> }

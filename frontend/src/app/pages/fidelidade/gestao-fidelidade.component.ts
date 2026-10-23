@@ -25,7 +25,7 @@ export class GestaoFidelidadeComponent implements OnInit {
   readonly sucesso = signal('');
   private ajustePendente: { assinatura: string; referencia: string } | null = null;
   readonly form = this.fb.nonNullable.group({
-    versao: [0], ativo: [false], nome: ['', [Validators.required, Validators.maxLength(100)]],
+    versao: [0], ativo: [false], assinaturaGeraPontos: [false], nome: ['', [Validators.required, Validators.maxLength(100)]],
     pontosPorAtendimento: [1, [Validators.required, Validators.min(1), Validators.max(1000), Validators.pattern(/^\d+$/)]],
     pontosParaRecompensa: [10, [Validators.required, Validators.min(1), Validators.max(1000000), Validators.pattern(/^\d+$/)]],
     beneficio: ['', [Validators.required, Validators.maxLength(500)]]

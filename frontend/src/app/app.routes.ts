@@ -13,6 +13,7 @@ import { MinhaBarbeariaPage } from './pages/minha-barbearia/minha-barbearia.page
 
 export const routes: Routes = [
   { path: 'login', component: LoginPage },
+  { path: 'planos', loadComponent: () => import('./pages/planos/planos.page').then(m => m.PlanosPage), canActivate: [authGuard], data: { perfis: ['cliente', 'admin'] } },
   { path: 'fidelidade', loadComponent: () => import('./pages/fidelidade/fidelidade.page').then(m => m.FidelidadePage), canActivate: [authGuard], data: { perfis: ['cliente', 'admin', 'barbeiro'] } },
   { path: 'minha-barbearia', component: MinhaBarbeariaPage, canActivate: [authGuard], data: { perfis: ['admin'] } },
   { path: 'dashboard', component: DashboardPage, canActivate:[authGuard], data:{perfis:['admin','recepcao']} },
