@@ -15,9 +15,10 @@ async function clienteDaSessao(req) {
   return cliente;
 }
 function validarEntrada(body, remarcacao) {
-  const permitidos = ['barbearia', 'barbeiro', 'servico', 'dataHora', 'observacoes', ...(remarcacao ? ['versao'] : [])];
+  const permitidos = ['barbearia', 'barbeiro', 'servico', 'dataHora', 'observacoes', 'assinatura', ...(remarcacao ? ['versao'] : [])];
   if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).some(c => !permitidos.includes(c))) throw erroContexto(400, 'Envie somente os campos permitidos do agendamento.');
   validarIdContexto(body.servico, 'o serviço');
+  if (body.assinatura !== undefined) validarIdContexto(body.assinatura, 'a assinatura');
   if (typeof body.dataHora !== 'string' || !/T.*(Z|[+-]\d{2}:\d{2})$/.test(body.dataHora) || !Number.isFinite(Date.parse(body.dataHora)) || (body.observacoes !== undefined && (typeof body.observacoes !== 'string' || body.observacoes.trim().length > 500))) throw erroContexto(400, 'Data ou observações inválidas. Informe data e hora com fuso.');
 }
 export async function horarios(req, res, next) {

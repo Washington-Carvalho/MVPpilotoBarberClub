@@ -12,6 +12,7 @@ import { consultarOcupados, conflitoDoIntervalo, liberarIntervalo, reservarInter
 import { contextoProfissional, validarDonoProfissional } from './agendaProfissional.js';
 import { validarExpediente } from './tempoAgenda.js';
 import { processarCredito } from './fidelidade.js';
+import { coberturaDisponivel, prepararConsumo, processarConsumo } from './beneficiosAssinatura.js';
 
 export const popularAgenda = [
   { path: 'cliente', select: 'nome telefone' }, { path: 'barbeiro', select: 'nome especialidades' },
@@ -99,6 +100,9 @@ export async function salvarAgendamento({ usuario, cliente, body, id }) {
     }
     if (usuario.perfil !== 'cliente' && !await Cliente.exists({ _id: cliente, ativo: true })) throw erroContexto(400, 'Cliente não encontrado ou inativo.');
     const dados = await prepararReserva({ usuario, cliente, ...body, ignorarId: id });
+    // Ausência de seleção significa pagamento avulso, inclusive ao remarcar.
+    if (body.assinatura) dados.cobertura = await coberturaDisponivel({ ...dados, assinatura: body.assinatura });
+    else if (atual?.cobertura) dados.cobertura = null;
     return persistirReserva({ ...dados, status: body.status ?? atual?.status ?? 'agendado', observacoes: body.observacoes ?? atual?.observacoes ?? '' }, atual, usuario);
   });
 }
@@ -117,6 +121,7 @@ export async function mudarStatus({ usuario, cliente, id, status, observacoes, p
       if (await Agendamento.exists({ _id: { $ne: atual._id }, status: 'em_atendimento', $or: [{ barbeiro: atual.barbeiro }, { cliente: atual.cliente }] })) throw erroContexto(409, 'O profissional ou cliente já está em atendimento.');
     }
     const timestamps = status === 'em_atendimento' ? { iniciadoEm: new Date() } : status === 'concluido' ? { concluidoEm: new Date(), fidelidade: { estado: atual.barbearia ? 'pendente' : 'ignorado' } } : {};
+    if (status === 'concluido') Object.assign(timestamps, await prepararConsumo(atual, timestamps.concluidoEm));
     const novo = await Agendamento.findOneAndUpdate({ _id: atual._id, status: atual.status, updatedAt: atual.updatedAt ?? { $exists: false } }, {
       $set: { ...(status ? { status } : {}), ...timestamps, ...(observacoes !== undefined ? { observacoes } : {}) },
       ...(status ? { $push: { historico: { status, autor: usuario.email, acao: 'status' } } } : {})
@@ -126,6 +131,9 @@ export async function mudarStatus({ usuario, cliente, id, status, observacoes, p
     return novo;
   });
   if (status === 'concluido' && resultado.barbearia) {
+    if (resultado.cobertura?.estado === 'pendente') {
+      try { await processarConsumo(resultado._id); } catch { /* Pendência durável; fidelidade aguarda a resolução. */ }
+    }
     try { await processarCredito(resultado._id); } catch { /* Pendência durável; recuperação pelo gestor, sem desfazer atendimento. */ }
   }
   return resultado;

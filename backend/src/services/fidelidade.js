@@ -8,7 +8,7 @@ import { erroContexto, validarIdContexto } from './contextoAgendamento.js';
 import { filtroUnidades, profissionalDaSessao } from './autorizacaoUnidade.js';
 import { comTravaAgenda } from './travaAgenda.js';
 
-export const programaInicial = { versao: 0, ativo: false, nome: 'Programa de Fidelidade', pontosPorAtendimento: 1, pontosParaRecompensa: 10, beneficio: 'Benefício definido pela barbearia' };
+export const programaInicial = { versao: 0, ativo: false, assinaturaGeraPontos: false, nome: 'Programa de Fidelidade', pontosPorAtendimento: 1, pontosParaRecompensa: 10, beneficio: 'Benefício definido pela barbearia' };
 export const objectId = id => new mongoose.Types.ObjectId(String(id));
 export async function programaAtual(barbearia, instante = new Date()) {
   return await ProgramaFidelidade.findOne({ barbearia, vigenteDesde: { $lte: instante } }).sort({ vigenteDesde: -1, versao: -1 }) ?? { ...programaInicial };
@@ -44,7 +44,8 @@ export async function saldoFidelidade(cliente, barbearia) {
 }
 
 export async function configurarPrograma(usuario, barbearia, body) {
-  somenteCampos(body, ['versao', 'ativo', 'nome', 'pontosPorAtendimento', 'pontosParaRecompensa', 'beneficio']);
+  somenteCampos(body, ['versao', 'ativo', 'nome', 'pontosPorAtendimento', 'pontosParaRecompensa', 'beneficio', 'assinaturaGeraPontos']);
+  if (body.assinaturaGeraPontos !== undefined && typeof body.assinaturaGeraPontos !== 'boolean') throw erroContexto(400, 'Informe uma opção válida de pontos para assinaturas.');
   if (!Number.isInteger(body.versao) || body.versao < 0 || typeof body.ativo !== 'boolean' || typeof body.nome !== 'string' || !body.nome.trim() || body.nome.trim().length > 100 || typeof body.beneficio !== 'string' || !body.beneficio.trim() || body.beneficio.trim().length > 500 || !Number.isInteger(body.pontosPorAtendimento) || body.pontosPorAtendimento < 1 || body.pontosPorAtendimento > 1000 || !Number.isInteger(body.pontosParaRecompensa) || body.pontosParaRecompensa < 1 || body.pontosParaRecompensa > 1000000) throw erroContexto(400, 'Informe nome, benefício e quantidades inteiras de pontos dentro dos limites.');
   return comTravaAgenda(async () => {
     await unidadeFidelidade(usuario, barbearia, true);
@@ -53,7 +54,7 @@ export async function configurarPrograma(usuario, barbearia, body) {
     const ultimaConclusao = await Agendamento.findOne({ barbearia, concluidoEm: { $ne: null } }).sort({ concluidoEm: -1 }).select('concluidoEm');
     // Nunca aplica uma nova regra retroativamente, inclusive no mesmo milissegundo.
     const vigenteDesde = new Date(Math.max(Date.now(), (anterior?.vigenteDesde?.getTime() ?? 0) + 1, (ultimaConclusao?.concluidoEm?.getTime() ?? 0) + 1));
-    return ProgramaFidelidade.create({ ...body, nome: body.nome.trim(), beneficio: body.beneficio.trim(), barbearia, versao: body.versao + 1, vigenteDesde, responsavel: usuario.email });
+    return ProgramaFidelidade.create({ ...body, assinaturaGeraPontos: body.assinaturaGeraPontos ?? anterior?.assinaturaGeraPontos ?? false, nome: body.nome.trim(), beneficio: body.beneficio.trim(), barbearia, versao: body.versao + 1, vigenteDesde, responsavel: usuario.email });
   });
 }
 
@@ -62,6 +63,11 @@ export async function configurarPrograma(usuario, barbearia, body) {
 export async function processarCredito(id) {
   const item = await Agendamento.findById(id).select('+fidelidade');
   if (!item || item.status !== 'concluido' || item.fidelidade?.estado !== 'pendente') return false;
+  if (item.cobertura && !['consumido', 'avulso'].includes(item.cobertura.estado)) return false;
+  if (item.cobertura?.estado === 'consumido' && !item.cobertura.geraFidelidade) {
+    await Agendamento.updateOne({ _id: item._id, 'fidelidade.estado': 'pendente' }, { $set: { 'fidelidade.estado': 'ignorado' } });
+    return true;
+  }
   const cfg = item.barbearia && item.concluidoEm ? await programaAtual(item.barbearia, item.concluidoEm) : null;
   if (cfg?.ativo) {
     try {

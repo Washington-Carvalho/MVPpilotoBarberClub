@@ -6,7 +6,7 @@ import { erroContexto } from '../services/contextoAgendamento.js';
 import { paginacao } from '../services/paginacao.js';
 import { clienteFidelidade, configurarPrograma, objectId, programaAtual, recuperarCreditos, registrarMovimento, saldoFidelidade, somenteCampos, unidadeFidelidade } from '../services/fidelidade.js';
 
-export const programaPublico = p => ({ versao: p.versao, ativo: p.ativo, nome: p.nome, pontosPorAtendimento: p.pontosPorAtendimento, pontosParaRecompensa: p.pontosParaRecompensa, beneficio: p.beneficio });
+export const programaPublico = p => ({ versao: p.versao, ativo: p.ativo, assinaturaGeraPontos: p.assinaturaGeraPontos ?? false, nome: p.nome, pontosPorAtendimento: p.pontosPorAtendimento, pontosParaRecompensa: p.pontosParaRecompensa, beneficio: p.beneficio });
 const paginaDe = (itens, pagina, limite) => ({ itens: itens.slice(0, limite), pagina, temProxima: itens.length > limite });
 const executar = operacao => async (req, res, next) => { try { res.json(await operacao(req)); } catch (erro) { next(erro); } };
 
