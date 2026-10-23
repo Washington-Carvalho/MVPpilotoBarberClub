@@ -6,6 +6,7 @@ const schema = new mongoose.Schema({
   versao: { type: Number, required: true, min: 1 },
   vigenteDesde: { type: Date, required: true },
   ativo: { type: Boolean, required: true },
+  assinaturaGeraPontos: { type: Boolean, default: false },
   nome: { type: String, required: true, trim: true, maxlength: 100 },
   pontosPorAtendimento: { type: Number, required: true, min: 1, max: 1000, validate: Number.isInteger },
   pontosParaRecompensa: { type: Number, required: true, min: 1, max: 1000000, validate: Number.isInteger },
