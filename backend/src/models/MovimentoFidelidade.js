@@ -13,6 +13,7 @@ const schema = new mongoose.Schema({
   responsavel: { type: String, required: true, select: false }
 }, { versionKey: false });
 schema.index({ referencia: 1 }, { unique: true });
+schema.index({ barbearia: 1, tipo: 1, data: 1 });
 schema.index({ agendamento: 1 }, { unique: true, partialFilterExpression: { tipo: 'credito' } });
 schema.index({ barbearia: 1, cliente: 1, data: -1, _id: -1 });
 schema.index({ cliente: 1, barbearia: 1 });

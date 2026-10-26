@@ -29,6 +29,7 @@ const agendamentoSchema = new mongoose.Schema({
 }, { timestamps: true, versionKey: false });
 
 agendamentoSchema.index({ cliente: 1, status: 1, dataHora: -1 });
+agendamentoSchema.index({ barbearia: 1, dataHora: 1 });
 agendamentoSchema.index({ barbeiro: 1, status: 1, dataHora: 1 });
 agendamentoSchema.index({ barbearia: 1, 'fidelidade.estado': 1, concluidoEm: 1 });
 agendamentoSchema.index({ barbearia: 1, 'cobertura.estado': 1, concluidoEm: 1 });

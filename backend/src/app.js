@@ -12,6 +12,7 @@ import portalRoutes from './routes/portalRoutes.js';
 import barbeariaRoutes from './routes/barbeariaRoutes.js';
 import fidelidadeRoutes from './routes/fidelidadeRoutes.js';
 import assinaturaRoutes from './routes/assinaturaRoutes.js';
+import dashboardRoutes from './routes/dashboardRoutes.js';
 
 const app = express();
 const origensPermitidas = new Set([
@@ -34,6 +35,7 @@ app.use(express.json({ limit: '20kb' }));
 app.get('/api/health', (req, res) => res.status(200).json({ status: 'ok' }));
 app.use('/api/auth', authRoutes);
 app.use('/api', autenticar);
+app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/portal', portalRoutes);
 app.use('/api/fidelidade', fidelidadeRoutes);
 app.use('/api/assinaturas', assinaturaRoutes);
