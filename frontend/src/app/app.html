@@ -16,7 +16,7 @@
           <a routerLink="/profissional" routerLinkActive="active">
             <span class="nav-icon" aria-hidden="true">⌂</span><span>Minha Agenda</span>
           </a>
-        } @else {
+        } @else if (auth.temPerfil('admin')) {
           <a routerLink="/dashboard" routerLinkActive="active">
             <span class="nav-icon" aria-hidden="true">⌂</span><span>Visão geral</span>
           </a>

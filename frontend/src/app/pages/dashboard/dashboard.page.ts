@@ -1,21 +1,31 @@
-import { CurrencyPipe, DatePipe } from '@angular/common';
-import { Component, OnInit, computed, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { finalize, forkJoin } from 'rxjs';
-import { Agendamento } from '../../models/agendamento.model';
-import { AgendamentoService } from '../../services/agendamento.service';
-import { BarbeiroService } from '../../services/barbeiro.service';
-import { ClienteService } from '../../services/cliente.service';
-import { ServicoService } from '../../services/servico.service';
-
-@Component({ selector: 'app-dashboard-page', imports: [CurrencyPipe, DatePipe, RouterLink], templateUrl: './dashboard.page.html', styleUrl: './dashboard.page.scss' })
-export class DashboardPage implements OnInit {
-  readonly agendamentos = signal<Agendamento[]>([]);
-  readonly clientes = signal(0); readonly barbeiros = signal(0); readonly servicos = signal(0);
-  readonly carregando = signal(true); readonly erro = signal('');
-  readonly hoje = computed(() => { const chave = new Date().toDateString(); return this.agendamentos().filter(x => new Date(x.dataHora).toDateString() === chave && x.status !== 'cancelado'); });
-  readonly proximos = computed(() => this.agendamentos().filter(x => new Date(x.dataHora).getTime() >= Date.now() && x.status !== 'cancelado').slice(0, 5));
-  readonly faturamento = computed(() => this.agendamentos().filter(x => x.status === 'concluido').reduce((s, x) => s + x.servico.preco, 0));
-  constructor(private agenda: AgendamentoService, private clienteApi: ClienteService, private barbeiroApi: BarbeiroService, private servicoApi: ServicoService) {}
-  ngOnInit(): void { forkJoin({ agenda:this.agenda.listar(), clientes:this.clienteApi.listar(), barbeiros:this.barbeiroApi.listar(), servicos:this.servicoApi.listar() }).pipe(finalize(()=>this.carregando.set(false))).subscribe({next:r=>{this.agendamentos.set(r.agenda);this.clientes.set(r.clientes.filter(x=>x.ativo).length);this.barbeiros.set(r.barbeiros.filter(x=>x.ativo).length);this.servicos.set(r.servicos.filter(x=>x.ativo).length);},error:()=>this.erro.set('Não foi possível carregar os indicadores.')}); }
+import { Subscription } from 'rxjs';
+import { DashboardService, IndicadoresDashboard, PeriodoDashboard } from '../../services/dashboard.service';
+@Component({ selector: 'app-dashboard-page', imports: [DatePipe, RouterLink], templateUrl: './dashboard.page.html', styleUrl: './dashboard.page.scss' })
+export class DashboardPage implements OnInit, OnDestroy {
+  private readonly api = inject(DashboardService);
+  private consulta?: Subscription;
+  readonly dados = signal<IndicadoresDashboard | null>(null);
+  readonly carregando = signal(false);
+  readonly erro = signal('');
+  readonly unidade = signal('todas');
+  readonly periodo = signal<PeriodoDashboard>('mes');
+  readonly status = [{ chave: 'agendado', nome: 'Agendado' }, { chave: 'confirmado', nome: 'Confirmado' }, { chave: 'em_atendimento', nome: 'Em atendimento' }, { chave: 'concluido', nome: 'Concluído' }, { chave: 'cancelado', nome: 'Cancelado' }] as const;
+  readonly maximo = computed(() => Math.max(1, ...(this.dados()?.concluidosPorDia.map(x => x.total) ?? [])));
+  readonly vazio = computed(() => { const d = this.dados(); return !!d && !d.agendamentos.total && !d.clientesAtendidos && !d.recompensasResgatadas && !d.assinaturas.ativas && !d.assinaturas.pendentes; });
+  ngOnInit(): void { this.carregar(); }
+  ngOnDestroy(): void { this.consulta?.unsubscribe(); }
+  filtrar(unidade: string, periodo: string): void {
+    if (!['hoje', '7dias', '30dias', 'mes'].includes(periodo)) return;
+    this.unidade.set(unidade); this.periodo.set(periodo as PeriodoDashboard); this.carregar();
+  }
+  carregar(): void {
+    this.consulta?.unsubscribe(); this.carregando.set(true); this.erro.set('');
+    this.consulta = this.api.consultar(this.unidade(), this.periodo()).subscribe({
+      next: dados => { this.dados.set(dados); this.carregando.set(false); },
+      error: () => { this.erro.set('Não foi possível carregar os indicadores. Tente atualizar novamente.'); this.carregando.set(false); }
+    });
+  }
 }

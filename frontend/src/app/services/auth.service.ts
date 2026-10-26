@@ -44,6 +44,7 @@ export class AuthService {
   rotaInicial(): string {
     if (this.temPerfil('cliente')) return '/cliente';
     if (this.temPerfil('barbeiro')) return '/profissional';
+    if (this.temPerfil('recepcao')) return '/agendamentos';
     return '/dashboard';
   }
   private ler(): { token: string; usuario: Usuario } | null {
