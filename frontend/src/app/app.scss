@@ -223,7 +223,11 @@ nav a.active:before {
   background: rgba(15, 16, 17, 0.64);
 }
 .dialog {
-  width: min(420px, 100%);
+  width: min(420px, calc(100% - 32px));
+  border: 0;
+  margin: auto;
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
   box-sizing: border-box;
   padding: 30px;
   background: #fff;
@@ -231,6 +235,7 @@ nav a.active:before {
   box-shadow: 0 24px 70px rgba(0, 0, 0, 0.3);
   text-align: center;
 }
+.dialog::backdrop { background: rgba(15, 16, 17, 0.64); }
 .dialog-icon {
   width: 42px;
   height: 42px;

@@ -300,7 +300,7 @@ export class ClientePortalPage implements OnInit {
     });
   }
   async cancelar(x: Agendamento): Promise<void> {
-    if (!await this.confirmacao.pedir(`Cancelar o atendimento de ${x.servico?.nome || 'serviço não disponível'}?`, 'Cancelar agendamento')) return;
+    if (!await this.confirmacao.pedir(`Cancelar o atendimento de ${x.servico?.nome || 'serviço não disponível'}? O histórico permanecerá registrado.`, 'Cancelar agendamento', 'Confirmar cancelamento')) return;
     this.api.cancelar(x._id).subscribe({ next: () => { this.sucesso.set('Agendamento cancelado.'); this.carregar(); }, error: (e: unknown) => this.erro.set(this.mensagemErro(e, 'Não foi possível cancelar.')) });
   }
   favoritar(): void {

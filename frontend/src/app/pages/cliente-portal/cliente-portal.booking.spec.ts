@@ -8,6 +8,7 @@ import { AreaCliente, PortalService, ProfissionalCatalogo } from '../../services
 import { BarbeariaPublica } from '../../models/catalogo.model';
 import { Agendamento } from '../../models/agendamento.model';
 import { HttpErrorResponse } from '@angular/common/http';
+import { ConfirmacaoService } from '../../services/confirmacao.service';
 
 const a = '000000000000000000000001', b = '000000000000000000000002', s = '000000000000000000000003';
 const unidade = (id: string, nome: string): BarbeariaPublica => ({ _id: id, nome, endereco: 'Rua A', numero: '10', complemento: '', bairro: 'Centro', cidade: 'São Paulo', estado: 'SP', cep: '', descricao: '', telefone: '', latitude: null, longitude: null, horarioAbertura: '09:00', horarioFechamento: '18:00', diasFuncionamento: [1, 2], timezone: 'America/Sao_Paulo', quantidadeBarbeiros: 1 });
@@ -17,7 +18,7 @@ const horario = '2099-05-11T13:00:00.000Z';
 const atendimento: Agendamento = { _id: '000000000000000000000010', barbearia: unidade(a, 'Unidade A'), cliente: area.cliente, barbeiro: profissional(a), servico: area.servicos[0], dataHora: horario, status: 'agendado', observacoes: 'Preferência', createdAt: horario, updatedAt: horario };
 
 describe('Agendamento multiunidade', () => {
-  const api = { cliente: vi.fn(), catalogo: vi.fn(), profissionais: vi.fn(), horarios: vi.fn(), agendar: vi.fn(), remarcar: vi.fn(), agendamento: vi.fn(), cobertura: vi.fn() };
+  const api = { cliente: vi.fn(), catalogo: vi.fn(), profissionais: vi.fn(), horarios: vi.fn(), agendar: vi.fn(), remarcar: vi.fn(), agendamento: vi.fn(), cobertura: vi.fn(), cancelar: vi.fn() };
   beforeEach(async () => {
     vi.resetAllMocks();
     api.cliente.mockReturnValue(of(area));
@@ -42,6 +43,21 @@ describe('Agendamento multiunidade', () => {
     page.form.controls.data.setValue('2099-05-11');
     page.form.controls.dataHora.setValue(horario);
   }
+
+  it('cancelamento descreve histórico preservado e só envia após confirmação', async () => {
+    const { page } = await abrir(a);
+    const confirmacao = TestBed.inject(ConfirmacaoService);
+    api.cancelar.mockReturnValue(of({}));
+    const primeira = page.cancelar(atendimento);
+    expect(confirmacao.acao()).toBe('Confirmar cancelamento');
+    expect(confirmacao.mensagem()).toContain('histórico permanecerá registrado');
+    expect(api.cancelar).not.toHaveBeenCalled();
+    confirmacao.responder(false); await primeira;
+    expect(api.cancelar).not.toHaveBeenCalled();
+    const segunda = page.cancelar(atendimento);
+    confirmacao.responder(true); await segunda;
+    expect(api.cancelar).toHaveBeenCalledExactlyOnceWith(atendimento._id);
+  });
 
   it('cobertura é consultada sem seleção automática e enviada somente por escolha explícita', async () => {
     const { page } = await abrir(a); completar(page); page.consultarCobertura();
