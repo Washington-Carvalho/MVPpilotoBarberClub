@@ -7,7 +7,9 @@
     "dev": "node --watch server.js",
     "start": "node server.js",
     "seed:test": "node scripts/seed-test-data.js",
-    "test": "node --test"
+    "test": "node --test",
+    "demo:tcc": "node scripts/demo-tcc.js",
+    "test:e2e": "node --test test/tcc.e2e.test.js"
   },
   "dependencies": {
     "cors": "^2.8.5",
