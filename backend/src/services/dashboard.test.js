@@ -82,7 +82,7 @@ test('dashboard HTTP e agregações em MongoDB isolado', async t => {
     const antes=await Promise.all(models.map(m=>m.collection.find({}).toArray())); const d=await consultar();
     const depois=await Promise.all(models.map(m=>m.collection.find({}).toArray())); assert.deepEqual(depois,antes); assert.equal(JSON.stringify(d).includes(String(c)),false);
   });
-  process.env.AUTH_SECRET='isolated-dashboard-test-secret';
+  process.env.AUTH_SECRET=crypto.randomBytes(32).toString('hex');
   const {default:app}=await import('../app.js');
   const server=app.listen(0,'127.0.0.1'); await once(server,'listening'); t.after(()=>new Promise(resolve=>server.close(resolve)));
   const token=perfil=>{const p=Buffer.from(JSON.stringify({...gestor,perfil,exp:Date.now()+60000})).toString('base64url');return `${p}.${crypto.createHmac('sha256',process.env.AUTH_SECRET).update(p).digest('base64url')}`;};

@@ -8,10 +8,13 @@ export function tratarErros(erro, req, res, next) {
     return res.status(erro.status).json({ mensagem: erro.message });
   }
 
-  if (erro.name === 'ValidationError') {
-    const erros = Object.values(erro.errors).map((item) => item.message);
-    return res.status(400).json({ mensagem: 'Dados inválidos.', erros });
+  if (erro.name === 'ValidationError' || erro.name === 'CastError') {
+    return res.status(400).json({ mensagem: 'Dados inválidos. Verifique os campos informados.' });
   }
+
+  if (erro.type === 'entity.too.large') return res.status(413).json({ mensagem: 'A requisição excede o tamanho permitido.' });
+  if (erro.type === 'encoding.unsupported') return res.status(415).json({ mensagem: 'Formato de conteúdo não suportado.' });
+  if (erro.codigoPublico === 'cors') return res.status(403).json({ mensagem: 'Origem não permitida.' });
 
   if (erro.code === 11000) {
     return res.status(409).json({ mensagem: 'Já existe um cadastro com estes dados únicos.' });
@@ -25,6 +28,6 @@ export function tratarErros(erro, req, res, next) {
     return res.status(409).json({ mensagem: erro.message });
   }
 
-  console.error('Erro interno:', erro.message);
+  console.error('Erro interno ao processar requisição.');
   res.status(500).json({ mensagem: 'Ocorreu um erro interno. Tente novamente.' });
 }

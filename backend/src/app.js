@@ -26,11 +26,11 @@ app.use(helmet());
 app.use(cors({
   origin(origem, callback) {
     if (!origem || origensPermitidas.has(origem)) return callback(null, true);
-    callback(new Error('Origem não permitida pelo CORS.'));
+    callback(Object.assign(new Error('Origem não permitida.'), { codigoPublico: 'cors' }));
   },
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']
 }));
-app.use(express.json({ limit: '20kb' }));
+app.use(express.json({ limit: '20kb', inflate: false }));
 
 app.get('/api/health', (req, res) => res.status(200).json({ status: 'ok' }));
 app.use('/api/auth', authRoutes);

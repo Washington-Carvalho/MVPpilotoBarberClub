@@ -19,12 +19,13 @@ export class LoginPage {
     private router: Router,
   ) {
     this.form = fb.nonNullable.group({
-      email: ['admin@barberclub.com', [Validators.required, Validators.email]],
-      senha: ['admin123', Validators.required],
+      email: ['', [Validators.required, Validators.email]],
+      senha: ['', Validators.required],
     });
   }
   entrar(): void {
-    if (this.form.invalid) return;
+    if (this.carregando()) return;
+    if (this.form.invalid) { this.form.markAllAsTouched(); this.erro.set('Informe e-mail e senha válidos.'); return; }
     this.carregando.set(true);
     this.erro.set('');
     this.auth
@@ -34,13 +35,5 @@ export class LoginPage {
         next: () => this.router.navigateByUrl(this.auth.rotaInicial()),
         error: (e) => this.erro.set(e?.error?.mensagem || 'Não foi possível entrar.'),
       });
-  }
-  preencher(perfil: 'admin' | 'barbeiro' | 'cliente'): void {
-    const contas = {
-      admin: ['admin@barberclub.com', 'admin123'],
-      barbeiro: ['barbeiro@barberclub.com', 'barbeiro123'],
-      cliente: ['cliente@barberclub.com', 'cliente123'],
-    } as const;
-    this.form.setValue({ email: contas[perfil][0], senha: contas[perfil][1] });
   }
 }

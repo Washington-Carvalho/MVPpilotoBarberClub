@@ -1,5 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { randomBytes } from 'node:crypto';
+const senhaTeste = randomBytes(24).toString('hex');
+process.env.AUTH_SECRET = randomBytes(32).toString('hex');
+process.env.ADMIN_EMAIL = 'admin@example.test';
+process.env.ADMIN_PASSWORD = senhaTeste;
 import { autenticar, login, permitir } from './autenticacao.js';
 
 function resposta() {
@@ -13,7 +18,7 @@ function resposta() {
 
 test('login administrativo gera uma sessão autenticável', async () => {
   const res = resposta();
-  await login({ body: { email: 'admin@barberclub.com', senha: 'admin123' } }, res, assert.fail);
+  await login({ body: { email: process.env.ADMIN_EMAIL, senha: senhaTeste } }, res, assert.fail);
   const req = { headers: { authorization: `Bearer ${res.corpo.token}` } };
   let passou = false;
   autenticar(req, resposta(), () => { passou = true; });

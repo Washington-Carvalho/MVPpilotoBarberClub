@@ -21,12 +21,7 @@
           autocomplete="current-password" /></label
       ><button [disabled]="carregando()">
         {{ carregando() ? 'Entrando…' : 'Entrar no sistema' }}</button
-      ><div class="demo-accounts" aria-label="Contas de demonstração">
-        <span>Entrar como</span>
-        <button type="button" (click)="preencher('admin')">Gestão</button>
-        <button type="button" (click)="preencher('barbeiro')">Barbeiro</button>
-        <button type="button" (click)="preencher('cliente')">Cliente</button>
-      </div>
+      >
     </form>
   </section>
 </main>
