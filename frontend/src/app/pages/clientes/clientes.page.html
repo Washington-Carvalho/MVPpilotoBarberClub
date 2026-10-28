@@ -20,10 +20,10 @@
     <button class="primary" (click)="novo()">+ Novo Cliente</button>
   </section>
   @if (mensagem()) {
-    <div class="alert success">{{ mensagem() }}</div>
+    <div class="alert success" role="status">{{ mensagem() }}</div>
   }
   @if (erro()) {
-    <div class="alert error">{{ erro() }}</div>
+    <div class="alert error" role="alert">{{ erro() }}</div>
   }
   @if (aberto()) {
     <section class="form-card">
@@ -32,31 +32,31 @@
           <span class="eyebrow">{{ editandoId() ? 'EDIÇÃO' : 'NOVO CADASTRO' }}</span>
           <h2>{{ editandoId() ? 'Editar cliente' : 'Cadastrar cliente' }}</h2>
         </div>
-        <button class="close" (click)="cancelar()">×</button>
+        <button class="close" aria-label="Fechar cadastro" (click)="cancelar()">×</button>
       </div>
       <form [formGroup]="form" (ngSubmit)="salvar()">
         <div class="field">
-          <label>Nome <span>*</span></label
-          ><input formControlName="nome" />
+          <label for="cadastro-nome">Nome <span>*</span></label
+          ><input id="cadastro-nome" formControlName="nome" />
           @if (invalido('nome')) {
             <small>Informe o nome.</small>
           }
         </div>
         <div class="field">
-          <label>Telefone <span>*</span></label
-          ><input formControlName="telefone" inputmode="tel" placeholder="(00) 00000-0000" (input)="mascararTelefone($any($event.target).value)" />
+          <label for="cadastro-telefone">Telefone <span>*</span></label
+          ><input id="cadastro-telefone" formControlName="telefone" inputmode="tel" placeholder="(00) 00000-0000" (input)="mascararTelefone($any($event.target).value)" />
           @if (invalido('telefone')) {
             <small>Informe o telefone.</small>
           }
         </div>
         <div class="field full">
-          <label>E-mail</label><input formControlName="email" type="email" />
+          <label for="cadastro-email">E-mail</label><input id="cadastro-email" formControlName="email" type="email" />
           @if (invalido('email')) {
             <small>Informe um e-mail válido.</small>
           }
         </div>
         <div class="field full">
-          <label>Observações</label><textarea formControlName="observacoes" rows="3"></textarea>
+          <label for="cadastro-observacoes">Observações</label><textarea id="cadastro-observacoes" formControlName="observacoes" rows="3"></textarea>
         </div>
         <label class="toggle-row full"
           ><input type="checkbox" formControlName="ativo" /><span class="toggle"></span
@@ -120,8 +120,8 @@
                   >
                 </td>
                 <td class="actions">
-                  <button (click)="historicoCliente.set(x)">Histórico</button><button (click)="editar(x)">Editar</button
-                  ><button class="danger" (click)="excluir(x)">Excluir</button>
+                  <button (click)="historicoCliente.set(x)">Histórico</button><button [disabled]="x.podeEditar === false" (click)="editar(x)">Editar</button
+                  ><button class="danger" [disabled]="x.podeEditar === false" (click)="excluir(x)">Excluir</button>
                 </td>
               </tr>
             }

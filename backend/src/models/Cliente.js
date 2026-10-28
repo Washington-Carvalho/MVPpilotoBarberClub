@@ -25,6 +25,7 @@ const clienteSchema = new mongoose.Schema(
     observacoes: { type: String, trim: true, maxlength: 500, default: "" },
     ativo: { type: Boolean, default: true },
     favorita: { type: Boolean, default: false },
+    cadastradoPor: { type: String, lowercase: true, trim: true, select: false },
     endereco: { type: enderecoSchema, default: () => ({}), select: false },
   },
   { timestamps: true, versionKey: false },

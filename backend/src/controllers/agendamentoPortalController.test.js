@@ -18,6 +18,9 @@ const resposta = () => ({ codigo: 200, corpo: null, status(codigo) { this.codigo
 const falhar = erro => { throw erro; };
 
 function simular(t, { unidadeAtiva = true, profissionalAtivo = true, conflito = false, falhaGravacao = false } = {}) {
+  t.mock.method(Barbearia, 'distinct', async () => [ids.barbearia]);
+  t.mock.method(Barbeiro, 'distinct', async () => [ids.barbeiro]);
+  t.mock.method(Agendamento, 'distinct', async () => [ids.cliente]);
   t.mock.method(TravaAgenda, 'create', async () => ({}));
   t.mock.method(TravaAgenda, 'deleteOne', async () => ({}));
   t.mock.method(Agendamento, 'findById', () => ({ select: async () => null }));

@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { filtroAgendaAdministrativa, filtroClientesAdministrativos, limitarListaLegada } from '../services/escopoAdministrativo.js';
 import { agendamentoAutorizado, mudarStatus, salvarAgendamento } from '../services/operacoesAgenda.js';
 import { comTravaAgenda } from '../services/travaAgenda.js';
 import { erroContexto } from '../services/contextoAgendamento.js';
@@ -81,14 +82,14 @@ export async function listar(req, res, next) {
   try {
     res
       .status(200)
-      .json(await Agendamento.find().populate(popular).sort({ dataHora: 1 }));
+      .json(limitarListaLegada(await Agendamento.find(await filtroAgendaAdministrativa(req.usuario)).populate(popular).sort({ dataHora: 1 }).limit(501)));
   } catch (e) {
     next(e);
   }
 }
 export async function buscarPorId(req, res, next) {
   try {
-    const item = await Agendamento.findById(req.params.id).populate(popular);
+    const item = await Agendamento.findOne({ _id: req.params.id, ...await filtroAgendaAdministrativa(req.usuario) }).populate(popular);
     if (!item)
       return res.status(404).json({ mensagem: "Agendamento não encontrado." });
     res.status(200).json(item);
@@ -100,6 +101,7 @@ export async function criar(req, res, next) {
   try {
     const erros = await validar(req.body);
     if (erros.length) return res.status(400).json({ mensagem: 'Dados inválidos.', erros });
+    if (!await Cliente.exists({ _id: req.body.cliente, ...await filtroClientesAdministrativos(req.usuario) })) throw erroContexto(404, 'Cliente não encontrado ou não autorizado.');
     const item = await salvarAgendamento({ usuario: req.usuario, cliente: req.body.cliente, body: dados(req.body) });
     res.status(201).json(await item.populate(popular));
   } catch (e) { next(e); }
@@ -114,6 +116,7 @@ export async function atualizar(req, res, next) {
     if (camposAgenda.some(c => c in req.body)) {
       // Fonte e destino autorizados; a gravação revalida a fonte sob a trava.
       const atual = await agendamentoAutorizado(req.params.id, req.usuario);
+      if (req.body.cliente && !await Cliente.exists({ _id: req.body.cliente, ...await filtroClientesAdministrativos(req.usuario) })) throw erroContexto(404, 'Cliente não encontrado ou não autorizado.');
       const body = { cliente: String(atual.cliente), barbeiro: String(atual.barbeiro), servico: String(atual.servico), dataHora: atual.dataHora, ...dados(req.body), barbearia: atual.barbearia ? String(atual.barbearia) : undefined };
       body.versao = new Date(atual.updatedAt).toISOString();
       item = await salvarAgendamento({ usuario: req.usuario, cliente: body.cliente, body, id: req.params.id });

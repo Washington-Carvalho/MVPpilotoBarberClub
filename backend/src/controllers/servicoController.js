@@ -1,4 +1,7 @@
 import { Servico } from '../models/Servico.js';
+import { Agendamento } from '../models/Agendamento.js';
+import { Plano } from '../models/Plano.js';
+import { comTravaAgenda } from '../services/travaAgenda.js';
 
 const camposPermitidos = ['nome', 'descricao', 'preco', 'duracao', 'ativo'];
 
@@ -18,13 +21,13 @@ function validarEntrada(body, parcial = false) {
     erros.push('A descrição deve ser um texto de até 500 caracteres.');
   }
   if (!parcial || 'preco' in body) {
-    if (typeof body.preco !== 'number' || !Number.isFinite(body.preco) || body.preco <= 0) {
-      erros.push('O preço deve ser um número maior que zero.');
+    if (typeof body.preco !== 'number' || !Number.isFinite(body.preco) || body.preco <= 0 || body.preco > 1000000) {
+      erros.push('O preço deve ser maior que zero e até 1.000.000.');
     }
   }
   if (!parcial || 'duracao' in body) {
-    if (!Number.isInteger(body.duracao) || body.duracao <= 0) {
-      erros.push('A duração deve ser um número inteiro maior que zero.');
+    if (!Number.isInteger(body.duracao) || body.duracao <= 0 || body.duracao > 1440) {
+      erros.push('A duração deve ser um número inteiro entre 1 e 1440 minutos.');
     }
   }
   if ('ativo' in body && typeof body.ativo !== 'boolean') erros.push('O campo ativo deve ser booleano.');
@@ -79,9 +82,12 @@ export async function atualizar(req, res, next) {
 }
 
 export async function excluir(req, res, next) {
-  try {
+  try { return await comTravaAgenda(async () => {
+    if (await Agendamento.exists({ servico: req.params.id }) || await Plano.exists({ 'beneficios.servico': req.params.id })) {
+      return res.status(409).json({ mensagem: 'Serviço com histórico não pode ser excluído. Desative-o.' });
+    }
     const servico = await Servico.findByIdAndDelete(req.params.id);
     if (!servico) return res.status(404).json({ mensagem: 'Serviço não encontrado.' });
-    res.status(200).json({ mensagem: 'Serviço excluído com sucesso.' });
+    res.status(200).json({ mensagem: 'Serviço excluído com sucesso.' }); });
   } catch (erro) { next(erro); }
 }
