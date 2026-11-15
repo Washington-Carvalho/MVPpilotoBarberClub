@@ -9,7 +9,7 @@ import { BarbeariaService } from '../../services/barbearia.service';
   selector: 'app-minha-barbearia',
   imports: [ReactiveFormsModule],
   templateUrl: './minha-barbearia.page.html',
-  styleUrls: ['../servicos/servicos.page.scss', './minha-barbearia.page.scss']
+  styleUrls: ['../../shared/admin-page.scss', './minha-barbearia.page.scss']
 })
 export class MinhaBarbeariaPage implements OnInit {
   private readonly api = inject(BarbeariaService);

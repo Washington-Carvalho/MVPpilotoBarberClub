@@ -1,3 +1,4 @@
+import { RotuloApresentacaoPipe } from '../../shared/rotulo-apresentacao.pipe';
 import { CurrencyPipe } from '@angular/common';
 import { Component, DestroyRef, OnInit, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -7,7 +8,7 @@ import { AssinaturasService, AssinaturaCliente, PaginaPlanos, PlanoServico, Serv
 import { ConfirmacaoService } from '../../services/confirmacao.service';
 import { AssinaturaDetalheComponent } from './assinatura-detalhe.component';
 
-@Component({ selector: 'app-planos-unidade', imports: [CurrencyPipe, ReactiveFormsModule, AssinaturaDetalheComponent], templateUrl: './planos-unidade.component.html', styleUrl: './planos.scss' })
+@Component({ selector: 'app-planos-unidade', imports: [RotuloApresentacaoPipe, CurrencyPipe, ReactiveFormsModule, AssinaturaDetalheComponent], templateUrl: './planos-unidade.component.html', styleUrl: './planos.scss' })
 export class PlanosUnidadeComponent implements OnInit {
   readonly unidade = input.required<string>(); readonly gestor = input(false); readonly ocupado = output<boolean>();
   private readonly api = inject(AssinaturasService); private readonly destroyRef = inject(DestroyRef); private readonly confirmacao = inject(ConfirmacaoService); private readonly fb = inject(FormBuilder);

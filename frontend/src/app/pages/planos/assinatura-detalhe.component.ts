@@ -1,3 +1,4 @@
+import { RotuloApresentacaoPipe } from '../../shared/rotulo-apresentacao.pipe';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, DestroyRef, OnInit, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -6,7 +7,7 @@ import { Observable, finalize, forkJoin } from 'rxjs';
 import { AssinaturasService, ConsumoPlano, DetalheAssinatura, EventoPlano, PaginaPlanos, PeriodoPlano, erroPlanos } from '../../services/assinaturas.service';
 import { ConfirmacaoService } from '../../services/confirmacao.service';
 
-@Component({ selector: 'app-assinatura-detalhe', imports: [CurrencyPipe, DatePipe, ReactiveFormsModule], templateUrl: './assinatura-detalhe.component.html', styleUrl: './planos.scss' })
+@Component({ selector: 'app-assinatura-detalhe', imports: [RotuloApresentacaoPipe, CurrencyPipe, DatePipe, ReactiveFormsModule], templateUrl: './assinatura-detalhe.component.html', styleUrl: './planos.scss' })
 export class AssinaturaDetalheComponent implements OnInit {
   readonly unidade = input.required<string>(); readonly id = input.required<string>(); readonly gestor = input(false); readonly ocupado = output<boolean>(); readonly alterada = output<void>();
   private readonly api = inject(AssinaturasService); private readonly destroyRef = inject(DestroyRef); private readonly fb = inject(FormBuilder); private readonly confirmacao = inject(ConfirmacaoService);

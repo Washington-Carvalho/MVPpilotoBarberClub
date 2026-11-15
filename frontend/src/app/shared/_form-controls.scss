@@ -1,0 +1,27 @@
+// Reutilizado por fidelidade e assinaturas, incluindo seus componentes filhos.
+@mixin controls {
+  label { display:flex; flex-direction:column; gap:var(--bc-space-2); margin:var(--bc-space-4) 0; font-size:.875rem; font-weight:600; }
+  input:not([type=checkbox]):not([type=radio]),select,textarea {
+    box-sizing:border-box; width:100%; min-width:0; min-height:var(--bc-control-height);
+    padding:12px; border:1px solid var(--bc-border); border-radius:var(--bc-radius);
+    font:inherit; background:var(--bc-surface); color:var(--bc-ink);
+  }
+  textarea { resize:vertical; line-height:1.5; }
+  input[type=checkbox] { width:20px; height:20px; margin:0; flex-shrink:0; }
+  label:has(> input[type=checkbox]),.check { flex-direction:row; align-items:center; gap:12px; min-height:44px; }
+  input:disabled,select:disabled,textarea:disabled { background:var(--bc-surface-soft); color:var(--bc-muted); }
+  input.ng-invalid.ng-touched,select.ng-invalid.ng-touched,textarea.ng-invalid.ng-touched { border-color:var(--bc-danger); }
+  button { font:inherit; font-size:.875rem; font-weight:700; color:var(--bc-brand); background:var(--bc-surface);
+    border:1px solid var(--bc-border); border-radius:var(--bc-radius); padding:10px 16px;
+    min-height:var(--bc-control-height); cursor:pointer; max-width:100%; white-space:normal; }
+  button:hover:not(:disabled) { background:var(--bc-surface-soft); }
+  button.principal,button.bc-primary { background:var(--bc-brand); border-color:var(--bc-brand); color:white; }
+  button.principal:hover:not(:disabled),button.bc-primary:hover:not(:disabled) { background:var(--bc-brand-hover); }
+  button.bc-danger { color:var(--bc-danger); border-color:var(--bc-danger); }
+  button:disabled { opacity:.55; cursor:not-allowed; }
+  .erro,.sucesso,.aviso { padding:var(--bc-space-4); border-radius:var(--bc-radius); overflow-wrap:anywhere; line-height:1.5; }
+  .erro { background:var(--bc-danger-bg); color:var(--bc-danger); }
+  .sucesso { background:var(--bc-success-bg); color:var(--bc-success); }
+  .aviso { background:var(--bc-warning-bg); color:var(--bc-warning); }
+  summary { min-height:44px; box-sizing:border-box; padding:12px 0; cursor:pointer; font-weight:600; }
+}

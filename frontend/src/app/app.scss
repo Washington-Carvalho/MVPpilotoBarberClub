@@ -213,15 +213,6 @@ nav a.active:before {
   }
 }
 
-.dialog-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  display: grid;
-  place-items: center;
-  padding: 20px;
-  background: rgba(15, 16, 17, 0.64);
-}
 .dialog {
   width: min(420px, calc(100% - 32px));
   border: 0;
@@ -265,7 +256,7 @@ nav a.active:before {
   margin-top: 24px;
 }
 .dialog button {
-  min-height: 42px;
+  min-height: var(--bc-control-height);
   padding: 0 16px;
   border-radius: 3px;
   font: inherit;
@@ -283,3 +274,5 @@ nav a.active:before {
   color: #fff;
 }
 .sidebar-footer button{margin-left:auto;border:0;background:transparent;color:#c5903d;font:inherit;font-size:.7rem;font-weight:700;cursor:pointer}.sidebar-footer button:hover{color:#fff}
+
+.dialog { border-radius:var(--bc-card-radius); } .dialog div { flex-wrap:wrap; } .dialog button { flex:1 1 130px; }

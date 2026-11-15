@@ -17,7 +17,7 @@ import { ConfirmacaoService } from '../../services/confirmacao.service';
   selector: 'app-agendamentos-page',
   imports: [ReactiveFormsModule, RouterLink, RouterLinkActive, DatePipe],
   templateUrl: './agendamentos.page.html',
-  styleUrl: '../servicos/servicos.page.scss',
+  styleUrl: '../../shared/admin-page.scss',
 })
 export class AgendamentosPage implements OnInit {
   readonly itens = signal<Agendamento[]>([]);

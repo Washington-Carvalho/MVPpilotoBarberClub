@@ -11,7 +11,7 @@ import { ConfirmacaoService } from '../../services/confirmacao.service';
   selector: 'app-servicos-page',
   imports: [ReactiveFormsModule, CurrencyPipe, RouterLink, RouterLinkActive],
   templateUrl: './servicos.page.html',
-  styleUrl: './servicos.page.scss',
+  styleUrl: '../../shared/admin-page.scss',
 })
 export class ServicosPage implements OnInit {
   readonly servicos = signal<Servico[]>([]);

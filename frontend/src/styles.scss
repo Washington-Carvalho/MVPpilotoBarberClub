@@ -1,4 +1,6 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-:root{font-family:Inter,Arial,sans-serif;color:#242526;background:#f2f0eb;font-synthesis:none}html{scroll-behavior:smooth}body{margin:0;min-width:320px}button,input,textarea{font-family:inherit}
-:is(button, input, select, textarea, a, summary):focus-visible { outline: 3px solid #735222; outline-offset: 3px; }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+@use './styles/fonts';
+@use './styles/tokens';
+@use './styles/components';
+:root { font-family: var(--bc-font); color: var(--bc-ink); background: var(--bc-bg); font-synthesis: none; }
+html { scroll-behavior: smooth; }
+body { margin: 0; min-width: 320px; }
