@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import { enderecoSchema } from "./Endereco.js";
 
+// Define o esquema (estrutura e validações) dos documentos da coleção 'clientes'
 const clienteSchema = new mongoose.Schema(
   {
     nome: {
@@ -18,16 +19,21 @@ const clienteSchema = new mongoose.Schema(
     email: {
       type: String,
       trim: true,
-      lowercase: true,
+      lowercase: true, // Converte automaticamente para minúsculas antes de salvar
       maxlength: 150,
       default: "",
+    },
+    senha: {
+      type: String,
+      select: false, // Oculta a senha nas consultas comuns (ex: Cliente.find()) por segurança
+      default: "",   // Permite que cadastros rápidos pela recepção funcionem sem senha obrigatória
     },
     observacoes: { type: String, trim: true, maxlength: 500, default: "" },
     ativo: { type: Boolean, default: true },
     favorita: { type: Boolean, default: false },
-    cadastradoPor: { type: String, lowercase: true, trim: true, select: false },
     endereco: { type: enderecoSchema, default: () => ({}), select: false },
   },
+  // timestamps adiciona automaticamente os campos 'createdAt' e 'updatedAt'
   { timestamps: true, versionKey: false },
 );
 
