@@ -13,15 +13,17 @@
       @if (erro()) {
         <div class="error" role="alert">{{ erro() }}</div>
       }
-      <label>E-mail<input type="email" formControlName="email" autocomplete="username" /></label
-      ><label
-        >Senha<input
-          type="password"
-          formControlName="senha"
-          autocomplete="current-password" /></label
-      ><button [disabled]="carregando()">
-        {{ carregando() ? 'Entrando…' : 'Entrar no sistema' }}</button
-      >
+      <label>E-mail<input type="email" formControlName="email" autocomplete="username" /></label>
+      <label>Senha<input type="password" formControlName="senha" autocomplete="current-password" /></label>
+      <button [disabled]="carregando()">
+        {{ carregando() ? 'Entrando…' : 'Entrar no sistema' }}
+      </button>
+
+      <!-- [NOVO] Link direto para a tela de cadastro de clientes -->
+      <p style="margin-top: 18px; text-align: center; font-size: 0.85rem;">
+        Ainda não tem conta?
+        <a routerLink="/cadastro" style="color: #9a6c25; font-weight: 700; text-decoration: none;">Cadastre-se</a>
+      </p>
     </form>
   </section>
 </main>
