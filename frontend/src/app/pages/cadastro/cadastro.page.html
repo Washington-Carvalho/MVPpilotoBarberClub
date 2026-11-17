@@ -1,22 +1,59 @@
 <main class="login">
-  <!-- Coluna esquerda com a identidade visual da barbearia -->
   <section class="identity">
     <img class="mark" src="/favicon.ico" alt="Barber Club" />
     <span>BARBER CLUB</span>
-    <h1>Seu estilo, no seu tempo.</h1>
-    <p>Crie sua conta para agendar horários e acompanhar sua fidelidade.</p>
+    <h1>{{ form.controls.perfil.value === 'barbeiro' ? 'Sua bancada, sua agenda.' : 'Seu estilo, no seu tempo.' }}</h1>
+    <p>
+      {{
+        form.controls.perfil.value === 'barbeiro'
+          ? 'Cadastre seu perfil profissional para gerenciar atendimentos e horários.'
+          : 'Crie sua conta para agendar horários e acompanhar sua fidelidade.'
+      }}
+    </p>
   </section>
 
-  <!-- Coluna direita com o formulário de cadastro -->
   <section class="access">
     <form [formGroup]="form" (ngSubmit)="cadastrar()">
-      <span class="eyebrow">NOVO CLIENTE</span>
+      <span class="eyebrow">{{ form.controls.perfil.value === 'barbeiro' ? 'NOVO PROFISSIONAL' : 'NOVO CLIENTE' }}</span>
       <h2>Criar conta</h2>
-      <p>Preencha seus dados para acessar o portal.</p>
+      <p>Escolha seu perfil e preencha seus dados para acessar.</p>
 
-      <!-- Exibe alerta vermelho caso haja erro de validação ou resposta da API -->
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px;">
+        <button
+          type="button"
+          (click)="selecionarPerfil('cliente')"
+          [style.background]="form.controls.perfil.value === 'cliente' ? '#171412' : '#f4efe6'"
+          [style.color]="form.controls.perfil.value === 'cliente' ? '#f8f5ef' : '#171412'"
+          style="border: 1px solid #d5cab8; padding: 10px; border-radius: 6px; font-weight: 700; cursor: pointer;"
+        >
+          Sou Cliente
+        </button>
+        <button
+          type="button"
+          (click)="selecionarPerfil('barbeiro')"
+          [style.background]="form.controls.perfil.value === 'barbeiro' ? '#171412' : '#f4efe6'"
+          [style.color]="form.controls.perfil.value === 'barbeiro' ? '#f8f5ef' : '#171412'"
+          style="border: 1px solid #d5cab8; padding: 10px; border-radius: 6px; font-weight: 700; cursor: pointer;"
+        >
+          Sou Barbeiro
+        </button>
+      </div>
+
       @if (erro()) {
         <div class="error" role="alert">{{ erro() }}</div>
+      }
+
+      @if (form.controls.perfil.value === 'barbeiro') {
+        <label>
+          Unidade / Barbearia
+          <select formControlName="barbearia" style="padding: 11px 12px; border: 1px solid #d5cab8; border-radius: 6px; background: #fff;">
+            @for (b of barbearias(); track b._id) {
+              <option [value]="b._id">{{ b.nome }}{{ b.cidade ? ' — ' + b.cidade : '' }}</option>
+            } @empty {
+              <option value="">Nenhuma unidade cadastrada (peça ao Admin)</option>
+            }
+          </select>
+        </label>
       }
 
       <label>
@@ -43,7 +80,6 @@
         {{ carregando() ? 'Cadastrando…' : 'Concluir cadastro' }}
       </button>
 
-      <!-- Link para retornar à tela de login caso o usuário já tenha conta -->
       <p style="margin-top: 18px; text-align: center; font-size: 0.85rem;">
         Já possui uma conta?
         <a routerLink="/login" style="color: #9a6c25; font-weight: 700; text-decoration: none;">Entrar agora</a>
