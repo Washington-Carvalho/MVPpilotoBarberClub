@@ -628,14 +628,23 @@ h2 {
   color: #a1433a;
 }
 
-.logout {
-  margin: 20px;
-}
-
 .empty, .loading {
   padding: 38px;
   text-align: center;
   color: #777;
+}
+
+.empty-state {
+  padding: 44px 24px;
+  text-align: center;
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+}
+
+.empty-state p {
+  color: #686a6b;
+  font-size: 0.95rem;
 }
 
 .booking-steps {
@@ -705,6 +714,12 @@ h2 {
   gap: 12px;
 }
 
+.agenda-pagination {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid #ece8df;
+}
+
 .history-back {
   margin-bottom: 18px;
 }
@@ -726,16 +741,41 @@ h2 {
 
 .address-fields {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  border-top: 1px solid #dedbd4;
-  padding-top: 16px;
+  margin-top: 10px;
+  border-top: 1px solid #e5e1d8;
+  padding-top: 24px;
+}
+
+.address-fields legend {
+  padding-bottom: 6px;
 }
 
 .address-fields .full {
   grid-column: 1 / -1;
 }
 
+.field-hint {
+  font-size: 0.85rem;
+  color: #686a6b;
+  margin-bottom: 4px;
+}
+
 .profile-fields input.ng-invalid.ng-touched {
   border-color: #a1433a;
+}
+
+.profile .logout {
+  margin: 0 26px 26px;
+  padding: 10px 16px;
+  border: 1px solid #e2c5c2;
+  border-radius: 6px;
+  color: #a1433a;
+  font-size: 0.85rem;
+  transition: background 0.15s ease;
+}
+
+.profile .logout:hover {
+  background: #fae9e7;
 }
 
 .coordinates {
