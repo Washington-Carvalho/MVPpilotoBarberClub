@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 import { hashSenha } from '../src/services/credenciais.js';
 
 export function configurarAcessoDemo(senha) {
-  if (typeof senha !== 'string' || senha.length < 12 || senha.length > 256) throw new Error('Defina DEMO_PASSWORD com 12 a 256 caracteres.');
+  if (typeof senha !== 'string' || senha.length < 5 || senha.length > 256) throw new Error('Defina DEMO_PASSWORD com 5 a 256 caracteres.');
   process.env.AUTH_SECRET = crypto.randomBytes(48).toString('hex');
   for (const papel of ['ADMIN', 'BARBEIRO', 'CLIENTE', 'RECEPCAO']) {
     process.env[`${papel}_EMAIL`] = `${papel.toLowerCase()}@demo.example.test`;

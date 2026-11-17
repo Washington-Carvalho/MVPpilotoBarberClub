@@ -107,3 +107,8 @@ A suíte, aprovada antes da integração, passou a falhar. A revisão identifico
 Não foram alterados/removidos testes para acomodar a regressão. Corrigir essa integração exige autorização para atuar no backend, pois a Etapa 11 foi explicitamente restrita ao visual. A autorização foi solicitada; o cadastro do outro desenvolvedor não foi reimplementado nem descartado. Não realizar push enquanto essas falhas persistirem.
 
 Commits locais de implementação: 271bb2e (padrões visuais), 56c6bfd (templates, textos e testes). Merge de integração: 243eda2. Analytics permanece fora dos commits.
+
+
+## Atualização da integração para a pré-banca (17/11/2026)
+
+Os bloqueios de backend descritos acima foram corrigidos após autorização expressa. O cadastro remoto mais recente foi preservado e integrado com as proteções da Etapa 10. Resultado: 282 testes backend, 147 frontend, TypeScript e build aprovados. Evidências, comandos da demonstração e limites da verificação visual estão em [pre-banca-2026-11-17.md](pre-banca-2026-11-17.md). O diagnóstico anterior permanece como registro do estado antes da correção.
