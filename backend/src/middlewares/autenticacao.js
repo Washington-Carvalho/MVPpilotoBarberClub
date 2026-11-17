@@ -1,41 +1,60 @@
 import crypto from 'node:crypto';
 import { Cliente } from '../models/Cliente.js';
+import { Barbeiro } from '../models/Barbeiro.js';
+import { Barbearia } from '../models/Barbearia.js';
 import { profissionalDaSessao } from '../services/autorizacaoUnidade.js';
 
-// Chave secreta usada para assinar tokens e criptografar senhas (puxa do .env ou usa padrão local)
 const segredo = process.env.AUTH_SECRET || 'barberclub-dev-secret-change-me';
 
-// Lista de usuários administrativos e de teste configurados via variáveis de ambiente (.env)
-const usuarios = [
-  { email: process.env.ADMIN_EMAIL || 'admin@barberclub.com', senha: process.env.ADMIN_PASSWORD || 'admin123', nome: 'Administrador', perfil: 'admin' },
-  { email: process.env.RECEPCAO_EMAIL || 'recepcao@barberclub.com', senha: process.env.RECEPCAO_PASSWORD || 'recepcao123', nome: 'Recepção', perfil: 'recepcao' },
-  { email: process.env.BARBEIRO_EMAIL || 'barbeiro@barberclub.com', senha: process.env.BARBEIRO_PASSWORD || 'barbeiro123', nome: 'Barbeiro', perfil: 'barbeiro' },
-  { email: process.env.CLIENTE_EMAIL || 'cliente@barberclub.com', senha: process.env.CLIENTE_PASSWORD || 'cliente123', nome: 'Cliente', perfil: 'cliente' }
-];
+// Lê as credenciais do .env dinamicamente a cada tentativa de login
+function obterUsuariosEnv() {
+  return [
+    {
+      email: String(process.env.ADMIN_EMAIL || 'admin@barberclub.com').toLowerCase().trim(),
+      senha: String(process.env.ADMIN_PASSWORD || 'admin123').trim(),
+      nome: 'Administrador',
+      perfil: 'admin'
+    },
+    {
+      email: String(process.env.RECEPCAO_EMAIL || 'recepcao@barberclub.com').toLowerCase().trim(),
+      senha: String(process.env.RECEPCAO_PASSWORD || 'recepcao123').trim(),
+      nome: 'Recepção',
+      perfil: 'recepcao'
+    },
+    {
+      email: String(process.env.BARBEIRO_EMAIL || 'barbeiro@barberclub.com').toLowerCase().trim(),
+      senha: String(process.env.BARBEIRO_PASSWORD || 'barbeiro123').trim(),
+      nome: 'Barbeiro',
+      perfil: 'barbeiro'
+    },
+    {
+      email: String(process.env.CLIENTE_EMAIL || 'cliente@barberclub.com').toLowerCase().trim(),
+      senha: String(process.env.CLIENTE_PASSWORD || 'cliente123').trim(),
+      nome: 'Cliente',
+      perfil: 'cliente'
+    }
+  ];
+}
 
-// Valida as configurações de autenticação antes de subir o servidor (chamada no server.js)
 export function validarConfiguracaoAutenticacao() {
   if (!segredo || segredo.trim().length < 8) {
     throw new Error('AUTH_SECRET inválido ou muito curto.');
   }
 }
 
-// Gera uma assinatura HMAC-SHA256 em base64url para garantir que o token não foi adulterado
 function assinar(valor) {
   return crypto.createHmac('sha256', segredo).update(valor).digest('base64url');
 }
 
-// Transforma a senha em texto puro em um hash hexadecimal seguro antes de gravar/comparar no banco
 function hashSenha(senha) {
   return crypto.createHmac('sha256', segredo).update(String(senha)).digest('hex');
 }
 
-// Monta o regex que encontra o telefone no banco com ou sem máscara (ex: (11) 99999-9999 ou 11999999999)
 function criarRegexTelefone(digitos) {
-  return new RegExp('^\\D*' + digitos.split('').join('\\D*') + '\\D*$');
+  const semDdi = digitos.startsWith('55') && digitos.length >= 12 ? digitos.slice(2) : digitos;
+  return new RegExp('^(?:\\D*55)?\\D*' + semDdi.split('').join('\\D*') + '\\D*$');
 }
 
-// Monta o token de sessão contendo os dados do usuário e tempo de expiração (8 horas = 28.800.000 ms)
 function gerarToken(u) {
   const payload = Buffer.from(JSON.stringify({
     nome: u.nome,
@@ -47,13 +66,25 @@ function gerarToken(u) {
   return `${payload}.${assinar(payload)}`;
 }
 
-// Controller responsável por cadastrar novos clientes no MongoDB (POST /api/auth/registrar)
+// Lista barbearias ativas para o select da tela de cadastro de barbeiro (GET /api/auth/barbearias)
+export async function listarBarbeariasPublicas(_req, res, next) {
+  try {
+    const barbearias = await Barbearia.find({ ativo: true }).select('_id nome cidade').sort({ nome: 1 });
+    res.json(barbearias);
+  } catch (e) {
+    next(e);
+  }
+}
+
+// Cadastra novos clientes OU barbeiros no MongoDB (POST /api/auth/registrar)
 export async function registrar(req, res, next) {
   try {
+    const perfil = req.body?.perfil === 'barbeiro' ? 'barbeiro' : 'cliente';
     const nome = String(req.body?.nome || '').trim();
     const email = String(req.body?.email || '').toLowerCase().trim();
     const telefone = String(req.body?.telefone || '').trim();
     const senha = String(req.body?.senha || '');
+    const barbeariaId = String(req.body?.barbearia || '').trim();
 
     if (!nome || !email || !telefone || !senha) {
       return res.status(400).json({ mensagem: 'Preencha nome, e-mail, telefone e senha.' });
@@ -64,14 +95,44 @@ export async function registrar(req, res, next) {
       return res.status(400).json({ mensagem: 'Informe um telefone válido com DDD.' });
     }
 
-    const existenteEmail = await Cliente.findOne({ email });
-    if (existenteEmail) {
+    // Garante unicidade de e-mail e telefone entre clientes e barbeiros
+    const [clienteEmail, barbeiroEmail] = await Promise.all([
+      Cliente.findOne({ email }),
+      Barbeiro.findOne({ email })
+    ]);
+    if (clienteEmail || barbeiroEmail) {
       return res.status(409).json({ mensagem: 'Este e-mail já está cadastrado.' });
     }
 
-    const existenteTelefone = await Cliente.findOne({ telefone: criarRegexTelefone(digitosTelefone) });
-    if (existenteTelefone) {
+    const regexTel = criarRegexTelefone(digitosTelefone);
+    const [clienteTel, barbeiroTel] = await Promise.all([
+      Cliente.findOne({ telefone: regexTel }),
+      Barbeiro.findOne({ telefone: regexTel })
+    ]);
+    if (clienteTel || barbeiroTel) {
       return res.status(409).json({ mensagem: 'Este telefone já está cadastrado.' });
+    }
+
+    if (perfil === 'barbeiro') {
+      let unidade = barbeariaId
+        ? await Barbearia.findOne({ _id: barbeariaId, ativo: true })
+        : await Barbearia.findOne({ ativo: true });
+
+      if (!unidade) {
+        return res.status(400).json({ mensagem: 'Nenhuma barbearia ativa encontrada. Peça ao gestor para cadastrar uma unidade primeiro.' });
+      }
+
+      const barbeiro = await Barbeiro.create({
+        nome,
+        email,
+        telefone,
+        barbearia: unidade._id,
+        senha: hashSenha(senha),
+        ativo: true
+      });
+
+      const u = { nome: barbeiro.nome, email: barbeiro.email, perfil: 'barbeiro' };
+      return res.status(201).json({ token: gerarToken(u), usuario: u });
     }
 
     const cliente = await Cliente.create({
@@ -89,11 +150,11 @@ export async function registrar(req, res, next) {
   }
 }
 
-// Controller responsável por validar o acesso ao sistema por e-mail ou telefone (POST /api/auth/login)
+// Valida o acesso ao sistema por e-mail ou telefone (POST /api/auth/login)
 export async function login(req, res, next) {
   try {
     const identificador = String(req.body?.identificador || req.body?.email || '').trim();
-    const senha = String(req.body?.senha || '');
+    const senha = String(req.body?.senha || '').trim();
 
     if (!identificador || !senha) {
       return res.status(400).json({ mensagem: 'Informe seu e-mail ou telefone e a senha.' });
@@ -107,8 +168,9 @@ export async function login(req, res, next) {
       return res.status(400).json({ mensagem: 'Informe um e-mail válido ou telefone com DDD.' });
     }
 
-    // ETAPA 1: Verifica se as credenciais pertencem aos usuários fixos do .env (por e-mail ou telefone do cliente de teste)
-    let u = usuarios.find(x => {
+    // ETAPA 1: Usuários administrativos e de teste configurados no .env
+    const usuariosEnv = obterUsuariosEnv();
+    const u = usuariosEnv.find(x => {
       if (x.senha !== senha) return false;
       if (ehEmail) return x.email === emailNormalizado;
       if (x.perfil === 'cliente') {
@@ -132,13 +194,22 @@ export async function login(req, res, next) {
       return res.json({ token: gerarToken(u), usuario: { nome: u.nome, email: u.email, perfil: u.perfil } });
     }
 
-    // ETAPA 2: Se não está no .env, busca o cliente cadastrado no MongoDB por e-mail OU telefone
-    const filtroCliente = ehEmail
+    const filtroBusca = ehEmail
       ? { email: emailNormalizado, ativo: true }
       : { telefone: criarRegexTelefone(digitosTelefone), ativo: true };
 
-    const clienteDb = await Cliente.findOne(filtroCliente).select('+senha');
+    // ETAPA 2: Busca Barbeiro cadastrado no MongoDB
+    const barbeiroDb = await Barbeiro.findOne(filtroBusca).select('+senha');
+    if (barbeiroDb && barbeiroDb.senha && barbeiroDb.senha === hashSenha(senha)) {
+      const usuarioBarbeiro = { nome: barbeiroDb.nome, email: barbeiroDb.email, perfil: 'barbeiro' };
+      if (!(await profissionalDaSessao(usuarioBarbeiro))) {
+        return res.status(403).json({ mensagem: 'Seu perfil profissional precisa estar vinculado a uma barbearia ativa.' });
+      }
+      return res.json({ token: gerarToken(usuarioBarbeiro), usuario: usuarioBarbeiro });
+    }
 
+    // ETAPA 3: Busca Cliente cadastrado no MongoDB
+    const clienteDb = await Cliente.findOne(filtroBusca).select('+senha');
     if (clienteDb && clienteDb.senha && clienteDb.senha === hashSenha(senha)) {
       const usuarioCliente = { nome: clienteDb.nome, email: clienteDb.email, perfil: 'cliente' };
       return res.json({ token: gerarToken(usuarioCliente), usuario: usuarioCliente });
@@ -150,7 +221,6 @@ export async function login(req, res, next) {
   }
 }
 
-// Middleware que protege rotas privadas verificando se o token enviado no Header é válido
 export function autenticar(req, res, next) {
   const token = req.headers.authorization?.replace(/^Bearer\s+/, '');
   if (!token) return res.status(401).json({ mensagem: 'Faça login para continuar.' });
@@ -169,7 +239,6 @@ export function autenticar(req, res, next) {
   }
 }
 
-// Middleware de autorização por cargo/perfil
 export function permitir(...perfis) {
   return (req, res, next) => perfis.includes(req.usuario?.perfil)
     ? next()
