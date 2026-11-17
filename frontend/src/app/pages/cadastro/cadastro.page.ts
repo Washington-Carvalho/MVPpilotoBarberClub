@@ -40,7 +40,7 @@ export class CadastroPage implements OnInit {
   }
 
   ngOnInit(): void {
-    this.http.get<BarbeariaOpcao[]>('/api/auth/barbearias').subscribe({
+    this.http.get<BarbeariaOpcao[]>('http://localhost:3000/api/auth/barbearias').subscribe({
       next: (lista) => {
         this.barbearias.set(lista || []);
         if (lista?.length) {
@@ -72,7 +72,10 @@ export class CadastroPage implements OnInit {
       .registrar(this.form.getRawValue())
       .pipe(finalize(() => this.carregando.set(false)))
       .subscribe({
-        next: () => this.router.navigateByUrl(this.auth.rotaInicial()),
+        next: (resposta) => {
+          if (resposta.pendente) this.erro.set(resposta.mensagem || 'Aguarde a ativação pelo gestor.');
+          else this.router.navigateByUrl(this.auth.rotaInicial());
+        },
         error: (e) => this.erro.set(e?.error?.mensagem || 'Não foi possível concluir o cadastro.'),
       });
   }

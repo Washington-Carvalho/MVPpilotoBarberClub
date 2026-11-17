@@ -28,6 +28,7 @@ const clienteSchema = new mongoose.Schema(
       select: false, // Oculta a senha nas consultas comuns (ex: Cliente.find()) por segurança
       default: "",   // Permite que cadastros rápidos pela recepção funcionem sem senha obrigatória
     },
+    cadastradoPor: { type: String, trim: true, lowercase: true, select: false },
     observacoes: { type: String, trim: true, maxlength: 500, default: "" },
     ativo: { type: Boolean, default: true },
     favorita: { type: Boolean, default: false },

@@ -47,10 +47,11 @@ export class AuthService {
   // [NOVO] Envia os dados de cadastro de um novo cliente para o backend (POST /api/auth/registrar)
   registrar(dados: { nome: string; email: string; telefone: string; senha: string }) {
     return this.http
-      .post<{ token: string; usuario: Usuario }>('http://localhost:3000/api/auth/registrar', dados)
+      .post<{ token?: string; usuario?: Usuario; pendente?: boolean; mensagem?: string }>('http://localhost:3000/api/auth/registrar', dados)
       .pipe(
         // O operador 'tap' intercepta a resposta de sucesso sem alterá-la
         tap((sessao) => {
+          if (!sessao.token || !sessao.usuario) return;
           // Grava o token e os dados do cliente recém-criado no sessionStorage
           sessionStorage.setItem(this.chave, JSON.stringify(sessao));
           // Atualiza o signal 'usuario' para que toda a aplicação reconheça que ele já está logado
