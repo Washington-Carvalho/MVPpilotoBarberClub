@@ -30,6 +30,11 @@ function hashSenha(senha) {
   return crypto.createHmac('sha256', segredo).update(String(senha)).digest('hex');
 }
 
+// Monta o regex que encontra o telefone no banco com ou sem máscara (ex: (11) 99999-9999 ou 11999999999)
+function criarRegexTelefone(digitos) {
+  return new RegExp('^\\D*' + digitos.split('').join('\\D*') + '\\D*$');
+}
+
 // Monta o token de sessão contendo os dados do usuário e tempo de expiração (8 horas = 28.800.000 ms)
 function gerarToken(u) {
   const payload = Buffer.from(JSON.stringify({
@@ -54,9 +59,19 @@ export async function registrar(req, res, next) {
       return res.status(400).json({ mensagem: 'Preencha nome, e-mail, telefone e senha.' });
     }
 
-    const existente = await Cliente.findOne({ email });
-    if (existente) {
+    const digitosTelefone = telefone.replace(/\D/g, '');
+    if (digitosTelefone.length < 10) {
+      return res.status(400).json({ mensagem: 'Informe um telefone válido com DDD.' });
+    }
+
+    const existenteEmail = await Cliente.findOne({ email });
+    if (existenteEmail) {
       return res.status(409).json({ mensagem: 'Este e-mail já está cadastrado.' });
+    }
+
+    const existenteTelefone = await Cliente.findOne({ telefone: criarRegexTelefone(digitosTelefone) });
+    if (existenteTelefone) {
+      return res.status(409).json({ mensagem: 'Este telefone já está cadastrado.' });
     }
 
     const cliente = await Cliente.create({
@@ -74,20 +89,40 @@ export async function registrar(req, res, next) {
   }
 }
 
-// Controller responsável por validar o acesso ao sistema (POST /api/auth/login)
+// Controller responsável por validar o acesso ao sistema por e-mail ou telefone (POST /api/auth/login)
 export async function login(req, res, next) {
   try {
-    const email = String(req.body?.email || '').toLowerCase().trim();
+    const identificador = String(req.body?.identificador || req.body?.email || '').trim();
     const senha = String(req.body?.senha || '');
 
-    // ETAPA 1: Verifica se as credenciais pertencem aos usuários fixos do .env
-    let u = usuarios.find(x => x.email === email && x.senha === senha);
+    if (!identificador || !senha) {
+      return res.status(400).json({ mensagem: 'Informe seu e-mail ou telefone e a senha.' });
+    }
+
+    const ehEmail = identificador.includes('@');
+    const emailNormalizado = ehEmail ? identificador.toLowerCase() : null;
+    const digitosTelefone = !ehEmail ? identificador.replace(/\D/g, '') : null;
+
+    if (!ehEmail && (!digitosTelefone || digitosTelefone.length < 10)) {
+      return res.status(400).json({ mensagem: 'Informe um e-mail válido ou telefone com DDD.' });
+    }
+
+    // ETAPA 1: Verifica se as credenciais pertencem aos usuários fixos do .env (por e-mail ou telefone do cliente de teste)
+    let u = usuarios.find(x => {
+      if (x.senha !== senha) return false;
+      if (ehEmail) return x.email === emailNormalizado;
+      if (x.perfil === 'cliente') {
+        const telClienteEnv = (process.env.CLIENTE_PHONE || '').replace(/\D/g, '');
+        return telClienteEnv.length >= 10 && telClienteEnv === digitosTelefone;
+      }
+      return false;
+    });
 
     if (u) {
       if (u.perfil === 'cliente') {
         await Cliente.findOneAndUpdate(
-          { email },
-          { $setOnInsert: { nome: u.nome, telefone: process.env.CLIENTE_PHONE || '(00) 00000-0000', email, ativo: true } },
+          { email: u.email },
+          { $setOnInsert: { nome: u.nome, telefone: process.env.CLIENTE_PHONE || '(00) 00000-0000', email: u.email, ativo: true } },
           { upsert: true }
         );
       }
@@ -97,15 +132,19 @@ export async function login(req, res, next) {
       return res.json({ token: gerarToken(u), usuario: { nome: u.nome, email: u.email, perfil: u.perfil } });
     }
 
-    // ETAPA 2: Se não está no .env, busca o cliente cadastrado no MongoDB
-    const clienteDb = await Cliente.findOne({ email, ativo: true }).select('+senha');
+    // ETAPA 2: Se não está no .env, busca o cliente cadastrado no MongoDB por e-mail OU telefone
+    const filtroCliente = ehEmail
+      ? { email: emailNormalizado, ativo: true }
+      : { telefone: criarRegexTelefone(digitosTelefone), ativo: true };
+
+    const clienteDb = await Cliente.findOne(filtroCliente).select('+senha');
 
     if (clienteDb && clienteDb.senha && clienteDb.senha === hashSenha(senha)) {
       const usuarioCliente = { nome: clienteDb.nome, email: clienteDb.email, perfil: 'cliente' };
       return res.json({ token: gerarToken(usuarioCliente), usuario: usuarioCliente });
     }
 
-    return res.status(401).json({ mensagem: 'E-mail ou senha incorretos.' });
+    return res.status(401).json({ mensagem: 'E-mail, telefone ou senha incorretos.' });
   } catch (e) {
     next(e);
   }
