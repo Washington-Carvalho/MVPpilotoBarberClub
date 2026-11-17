@@ -8,7 +8,7 @@
 .client-app {
   width: min(1040px, 92vw);
   margin: auto;
-  padding: 44px 0 130px;
+  padding: 44px 0 155px;
 }
 
 /* Cabeçalho principal */
@@ -437,10 +437,67 @@ h2 {
   font: inherit;
 }
 
+.booking select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235c5a55' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 15px;
+  cursor: pointer;
+}
+
 .booking fieldset {
   border: 0;
   padding: 0;
   margin: 0;
+}
+
+.booking fieldset > fieldset {
+  padding: 16px;
+  background: #faf8f4;
+  border: 1px solid #e5e1d8;
+  border-radius: 6px;
+}
+
+.booking fieldset > fieldset legend {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #4a463f;
+  padding: 0 6px;
+}
+
+.booking section[aria-label="Cobertura por assinatura"] {
+  padding: 16px 18px;
+  background: #fcfaf5;
+  border: 1px solid #e3d6be;
+  border-radius: 6px;
+  display: grid;
+  gap: 10px;
+}
+
+.booking section[aria-label="Cobertura por assinatura"] h3 {
+  font-size: 0.92rem;
+  color: #735222;
+}
+
+.booking section[aria-label="Cobertura por assinatura"] > button {
+  justify-self: start;
+  min-height: 38px;
+  padding: 0 14px;
+  background: #fff;
+  border: 1px solid #c89a50;
+  border-radius: 6px;
+  color: #79531f;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.booking section[aria-label="Cobertura por assinatura"] > button:hover:not(:disabled) {
+  background: #f7f1e6;
 }
 
 .slots {
@@ -506,6 +563,9 @@ h2 {
   display: flex;
   justify-content: flex-end;
   gap: 10px;
+  margin-top: 8px;
+  padding-top: 18px;
+  border-top: 1px solid #ece8df;
 }
 
 .appointments {
@@ -613,8 +673,9 @@ h2 {
 }
 
 .booking select:disabled, .booking input:disabled {
-  background: #f4f2ef;
+  background-color: #f4f2ef;
   color: #777;
+  opacity: 0.65;
   cursor: not-allowed;
 }
 
