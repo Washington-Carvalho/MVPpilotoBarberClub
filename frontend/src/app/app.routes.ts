@@ -3,6 +3,7 @@ import { LoginPage } from './pages/login/login.page';
 import { authGuard, profissionalGuard } from './services/auth.guard';
 
 export const routes: Routes = [
+  { path: 'cadastro', title: 'Cadastro | Barber Club', loadComponent: () => import('./pages/cadastro/cadastro.page').then(m => m.CadastroPage) },
   { path: 'login', title: 'Entrar | Barber Club', component: LoginPage },
   { path: 'planos', title: 'Planos e assinaturas | Barber Club', loadComponent: () => import('./pages/planos/planos.page').then(m => m.PlanosPage), canActivate: [authGuard], data: { perfis: ['cliente', 'admin'] } },
   { path: 'fidelidade', title: 'Fidelidade | Barber Club', loadComponent: () => import('./pages/fidelidade/fidelidade.page').then(m => m.FidelidadePage), canActivate: [authGuard], data: { perfis: ['cliente', 'admin', 'barbeiro'] } },

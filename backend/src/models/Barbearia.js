@@ -15,6 +15,7 @@ const barbeariaSchema = new mongoose.Schema({
   longitude: { type: Number, min: -180, max: 180, default: null },
   horarioAbertura: { type: String, match: /^([01]\d|2[0-3]):[0-5]\d$/, default: '09:00' },
   horarioFechamento: { type: String, match: /^([01]\d|2[0-3]):[0-5]\d$/, default: '18:00' },
+  senha: { type: String, select: false },
   diasFuncionamento: { type: [Number], default: [1, 2, 3, 4, 5, 6], validate: {
     validator: dias => dias.length > 0 && new Set(dias).size === dias.length && dias.every(dia => Number.isInteger(dia) && dia >= 0 && dia <= 6),
     message: 'Informe dias únicos entre domingo (0) e sábado (6).'

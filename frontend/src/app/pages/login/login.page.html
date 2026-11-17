@@ -3,25 +3,37 @@
     <img class="mark" src="/favicon.ico" alt="Barber Club" />
     <span>BARBER CLUB</span>
     <h1>Gestão com precisão.</h1>
-    <p>Clientes, equipe e agenda no ritmo do seu negócio.</p>
+    <p>Agendamentos, fidelidade e gestão no ritmo do seu dia.</p>
   </section>
   <section class="access">
     <form [formGroup]="form" (ngSubmit)="entrar()">
-      <span class="eyebrow">ACESSO RESTRITO</span>
+      <span class="eyebrow">PORTAL BARBER CLUB</span>
       <h2>Bem-vindo de volta</h2>
       <p>Entre com seu perfil para continuar.</p>
-      @if (erro()) {
+     @if (erro()) {
         <div class="error" role="alert">{{ erro() }}</div>
       }
-      <label>E-mail<input type="email" formControlName="email" autocomplete="username" /></label
-      ><label
-        >Senha<input
-          type="password"
-          formControlName="senha"
-          autocomplete="current-password" /></label
-      ><button [disabled]="carregando()">
-        {{ carregando() ? 'Entrando…' : 'Entrar no sistema' }}</button
-      >
+      <label>
+        E-mail ou telefone
+        <input
+          type="text"
+          formControlName="identificador"
+          autocomplete="username"
+          placeholder="seu@email.com ou (11) 99999-9999"
+        />
+      </label>
+      <label>
+        Senha
+        <input type="password" formControlName="senha" autocomplete="current-password" />
+      </label>
+      <button [disabled]="carregando()">
+        {{ carregando() ? 'Entrando…' : 'Entrar no sistema' }}
+      </button>
+
+      <p style="margin-top: 18px; text-align: center; font-size: 0.85rem;">
+        Ainda não tem conta?
+        <a routerLink="/cadastro" style="color: #9a6c25; font-weight: 700; text-decoration: none;">Cadastre-se</a>
+      </p>
     </form>
   </section>
 </main>
