@@ -21,6 +21,7 @@ export class CadastroPage implements OnInit {
   private http = inject(HttpClient);
   readonly carregando = signal(false);
   readonly erro = signal('');
+  readonly mostrarSenha = signal(false);
   readonly barbearias = signal<BarbeariaOpcao[]>([]);
   readonly form;
 
@@ -54,6 +55,10 @@ export class CadastroPage implements OnInit {
   selecionarPerfil(perfil: 'cliente' | 'barbeiro'): void {
     this.form.controls.perfil.setValue(perfil);
     this.erro.set('');
+  }
+
+  alternarSenha(): void {
+    this.mostrarSenha.update((v) => !v);
   }
 
   cadastrar(): void {

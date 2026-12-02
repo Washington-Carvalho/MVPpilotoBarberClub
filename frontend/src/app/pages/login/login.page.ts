@@ -26,6 +26,7 @@ function emailOuTelefoneValidator(control: AbstractControl): ValidationErrors | 
 export class LoginPage {
   readonly carregando = signal(false);
   readonly erro = signal('');
+  readonly mostrarSenha = signal(false);
   readonly form;
 
   constructor(
@@ -37,6 +38,10 @@ export class LoginPage {
       identificador: ['', [Validators.required, emailOuTelefoneValidator]],
       senha: ['', Validators.required],
     });
+  }
+
+  alternarSenha(): void {
+    this.mostrarSenha.update((v) => !v);
   }
 
   entrar(): void {
