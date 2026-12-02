@@ -1,0 +1,30 @@
+:root {
+  --bc-font: Inter, Arial, sans-serif;
+  --bc-heading-font: Georgia, serif;
+  --bc-bg: #f2f0eb;
+  --bc-surface: #ffffff;
+  --bc-surface-soft: #f7f5f1;
+  --bc-ink: #242526;
+  --bc-muted: #626466;
+  --bc-brand: #79531f;
+  --bc-brand-hover: #604117;
+  --bc-accent: #c99b4f;
+  --bc-border: #d5cfc5;
+  --bc-success: #275c3a;
+  --bc-success-bg: #e7f3eb;
+  --bc-danger: #8a3028;
+  --bc-danger-bg: #fae9e7;
+  --bc-warning: #70551c;
+  --bc-warning-bg: #fff6df;
+  --bc-space-1: 4px;
+  --bc-space-2: 8px;
+  --bc-space-3: 12px;
+  --bc-space-4: 16px;
+  --bc-space-6: 24px;
+  --bc-space-8: 32px;
+  --bc-radius: 6px;
+  --bc-card-radius: 8px;
+  --bc-control-height: 46px;
+  --bc-shadow: 0 10px 30px rgb(40 35 25 / 5%);
+  --bc-title-size: clamp(2rem, 4vw, 3.2rem);
+}

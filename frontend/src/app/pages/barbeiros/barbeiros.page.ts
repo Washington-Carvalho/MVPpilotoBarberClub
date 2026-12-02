@@ -10,7 +10,7 @@ import { PortalService } from '../../services/portal.service';
   selector: 'app-barbeiros-page',
   imports: [ReactiveFormsModule, RouterLink, RouterLinkActive],
   templateUrl: './barbeiros.page.html',
-  styleUrl: '../servicos/servicos.page.scss',
+  styleUrl: '../../shared/admin-page.scss',
 })
 export class BarbeirosPage implements OnInit {
   readonly itens = signal<Barbeiro[]>([]);

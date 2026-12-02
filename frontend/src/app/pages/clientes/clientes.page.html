@@ -17,7 +17,7 @@
       <h1>Clientes</h1>
       <p>Mantenha os dados de contato e o histórico cadastral dos clientes.</p>
     </div>
-    <button class="primary" (click)="novo()">+ Novo Cliente</button>
+    <button class="primary" (click)="novo()">+ Novo cliente</button>
   </section>
   @if (mensagem()) {
     <div class="alert success" role="status">{{ mensagem() }}</div>
@@ -98,7 +98,7 @@
               <th>Contato</th>
               <th>E-mail</th>
               <th>Status</th>
-              <th></th>
+              <th><span class="sr-only">Ações</span></th>
             </tr>
           </thead>
           <tbody>
@@ -132,5 +132,5 @@
     }
   </section>
 </main>
-@if(historicoCliente();as cliente){<div class="history-backdrop" (click)="historicoCliente.set(null)"><aside class="history-panel" role="dialog" aria-modal="true" aria-labelledby="history-title" (click)="$event.stopPropagation()"><header><div><span class="eyebrow">HISTÓRICO</span><h2 id="history-title">{{cliente.nome}}</h2><p>{{historico().length}} atendimento(s) · {{totalCliente()|currency:'BRL'}} concluídos</p></div><button class="close" (click)="historicoCliente.set(null)" aria-label="Fechar histórico">×</button></header>@if(!historico().length){<div class="state">Nenhum atendimento registrado para este cliente.</div>}@else{<div class="history-list">@for(x of historico();track x._id){<article><time>{{x.dataHora|date:'dd/MM/yyyy, HH:mm'}}</time><strong>{{x.servico.nome}}</strong><span>com {{x.barbeiro.nome}}</span><b>{{x.servico.preco|currency:'BRL'}}</b><em>{{x.status}}</em></article>}</div>}</aside></div>}
+@if(historicoCliente();as cliente){<dialog appDialogoAcessivel (cancelar)="historicoCliente.set(null)" class="history-panel" role="dialog" aria-modal="true" aria-labelledby="history-title" (click)="$event.stopPropagation()"><header><div><span class="eyebrow">HISTÓRICO</span><h2 id="history-title">{{cliente.nome}}</h2><p>{{historico().length}} atendimento(s) · {{totalCliente()|currency:'BRL'}} concluídos</p></div><button class="close" (click)="historicoCliente.set(null)" aria-label="Fechar histórico">×</button></header>@if(!historico().length){<div class="state">Nenhum atendimento registrado para este cliente.</div>}@else{<div class="history-list">@for(x of historico();track x._id){<article><time>{{x.dataHora|date:'dd/MM/yyyy, HH:mm'}}</time><strong>{{x.servico.nome}}</strong><span>com {{x.barbeiro.nome}}</span><b>{{x.servico.preco|currency:'BRL'}}</b><em>{{x.status | rotuloApresentacao}}</em></article>}</div>}</dialog>}
 <footer>BarberclubDesenvolvimento <span>•</span> Clientes</footer>

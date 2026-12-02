@@ -1,0 +1,25 @@
+// Padrões compartilhados; classes locais continuam responsáveis pelo layout.
+:where(button, input, select, textarea) { font-family: var(--bc-font); }
+:where(button, a, summary) { touch-action: manipulation; }
+:where(button) { min-height: 44px; overflow-wrap: anywhere; }
+:where(input:not([type=checkbox]):not([type=radio]), select, textarea) {
+  min-width: 0; max-width: 100%; box-sizing: border-box;
+  min-height: var(--bc-control-height); border-radius: var(--bc-radius);
+}
+:where(textarea) { resize: vertical; line-height: 1.5; }
+:where(input[type=checkbox], input[type=radio]) { accent-color: var(--bc-brand); }
+:where(button:disabled, input:disabled, select:disabled, textarea:disabled) { cursor: not-allowed; }
+:where(h1, h2, h3, p, address, td, label) { overflow-wrap: anywhere; }
+:where(.primary, .principal, .bc-primary) {
+  background: var(--bc-brand); color: white; border: 1px solid var(--bc-brand);
+}
+:where(.primary, .principal, .bc-primary):hover:not(:disabled) { background: var(--bc-brand-hover); }
+:where(.bc-danger) { color: var(--bc-danger); border-color: var(--bc-danger); }
+:where(.field, .search, .list-header > *, .section-title > *) { min-width: 0; }
+:where([role=status], [role=alert]) { overflow-wrap: anywhere; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+:is(button, input, select, textarea, a, summary):focus-visible { outline: 3px solid var(--bc-brand); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}

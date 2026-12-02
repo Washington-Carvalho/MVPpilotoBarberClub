@@ -17,13 +17,13 @@
       <h1>Agenda</h1>
       <p>Organize clientes, profissionais e serviços em um só lugar.</p>
     </div>
-    <button class="primary" (click)="novo()">+ Novo Agendamento</button>
+    <button class="primary" (click)="novo()">+ Novo agendamento</button>
   </section>
   @if (mensagem()) {
-    <div class="alert success">{{ mensagem() }}</div>
+    <div class="alert success" role="status">{{ mensagem() }}</div>
   }
   @if (erro()) {
-    <div class="alert error">{{ erro() }}</div>
+    <div class="alert error" role="alert">{{ erro() }}</div>
   }
   @if (aberto()) {
     <section class="form-card">
@@ -32,12 +32,12 @@
           <span class="eyebrow">{{ editandoId() ? 'EDIÇÃO' : 'NOVO HORÁRIO' }}</span>
           <h2>{{ editandoId() ? 'Editar agendamento' : 'Agendar atendimento' }}</h2>
         </div>
-        <button class="close" (click)="cancelar()">×</button>
+        <button class="close" type="button" aria-label="Fechar formulário" (click)="cancelar()">×</button>
       </div>
       <form [formGroup]="form" (ngSubmit)="salvar()">
         <div class="field">
-          <label>Cliente <span>*</span></label
-          ><select formControlName="cliente">
+          <label for="agendamentos-cliente">Cliente <span>*</span></label
+          ><select id="agendamentos-cliente" aria-required="true" formControlName="cliente">
             <option value="">Selecione</option>
             @for (x of clientes(); track x._id) {
               <option [value]="x._id">{{ x.nome }}</option>
@@ -45,8 +45,8 @@
           </select>
         </div>
         <div class="field">
-          <label>Barbeiro <span>*</span></label
-          ><select formControlName="barbeiro">
+          <label for="agendamentos-barbeiro">Barbeiro <span>*</span></label
+          ><select id="agendamentos-barbeiro" aria-required="true" formControlName="barbeiro">
             <option value="">Selecione</option>
             @for (x of barbeiros(); track x._id) {
               <option [value]="x._id">{{ x.nome }}</option>
@@ -54,8 +54,8 @@
           </select>
         </div>
         <div class="field">
-          <label>Serviço <span>*</span></label
-          ><select formControlName="servico">
+          <label for="agendamentos-servico">Serviço <span>*</span></label
+          ><select id="agendamentos-servico" aria-required="true" formControlName="servico">
             <option value="">Selecione</option>
             @for (x of servicos(); track x._id) {
               <option [value]="x._id">{{ x.nome }}</option>
@@ -63,19 +63,19 @@
           </select>
         </div>
         <div class="field">
-          <label>Data e hora <span>*</span></label
-          ><input type="datetime-local" formControlName="dataHora" />
+          <label for="agendamentos-dataHora">Data e hora <span>*</span></label
+          ><input id="agendamentos-dataHora" aria-required="true" type="datetime-local" formControlName="dataHora" />
         </div>
         <div class="field">
-          <label>Status</label
-          ><select formControlName="status">
+          <label for="agendamentos-status">Status</label
+          ><select id="agendamentos-status" formControlName="status">
             @for (x of status; track x[0]) {
               <option [value]="x[0]">{{ x[1] }}</option>
             }
           </select>
         </div>
         <div class="field full">
-          <label>Observações</label><textarea formControlName="observacoes" rows="3"></textarea>
+          <label for="agendamentos-observacoes">Observações</label><textarea id="agendamentos-observacoes" formControlName="observacoes" rows="3"></textarea>
         </div>
         <div class="form-actions full">
           <button class="secondary" type="button" (click)="cancelar()">Cancelar</button
@@ -96,7 +96,7 @@
       <span class="count">{{ itens().length }} horários</span>
     </div>
     @if (carregando()) {
-      <div class="state">Carregando…</div>
+      <div class="state" role="status">Carregando…</div>
     } @else if (!itens().length) {
       <div class="state empty">
         <strong>Nenhum horário agendado</strong
@@ -114,7 +114,7 @@
               <th>Atendimento</th>
               <th>Profissional</th>
               <th>Status</th>
-              <th></th>
+              <th><span class="sr-only">Ações</span></th>
             </tr>
           </thead>
           <tbody>

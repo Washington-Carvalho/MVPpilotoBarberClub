@@ -1,3 +1,5 @@
+import { DialogoAcessivelDirective } from '../../components/dialogo-acessivel.directive';
+import { RotuloApresentacaoPipe } from '../../shared/rotulo-apresentacao.pipe';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, OnInit, computed, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -11,9 +13,9 @@ import { Agendamento } from '../../models/agendamento.model';
 
 @Component({
   selector: 'app-clientes-page',
-  imports: [ReactiveFormsModule, RouterLink, RouterLinkActive, DatePipe, CurrencyPipe],
+  imports: [DialogoAcessivelDirective, RotuloApresentacaoPipe, ReactiveFormsModule, RouterLink, RouterLinkActive, DatePipe, CurrencyPipe],
   templateUrl: './clientes.page.html',
-  styleUrl: '../servicos/servicos.page.scss',
+  styleUrl: '../../shared/admin-page.scss',
 })
 export class ClientesPage implements OnInit {
   readonly itens = signal<Cliente[]>([]);
